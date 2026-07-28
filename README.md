@@ -33,5 +33,6 @@ Jogo infantil de exploração urbana em **um único arquivo HTML** (CSS embutido
 
 - Cidade procedural: 20 quarteirões, prédios com extrusão pseudo-3D, praça com fonte, parque, estacionamento, torres com heliponto
 - Vida ambiente: 8 carros de NPC, pássaros, sombras de nuvens, fumaça de escapamento, marcas de pneu
+- Colisões com prédios e outros carros (faíscas, tranco e quique) e explosões quando um tiro acerta um carro — fogo, fumaça, onda de choque e marca de queimado no asfalto; NPCs renascem depois. Dá até para atropelar o bandido!
 - Web Audio API: motor, buzina, tiros, água, turbo, sirenes — tudo sintetizado, zero assets
 - GPS por BFS na malha viária, com redução de velocidade em curvas
