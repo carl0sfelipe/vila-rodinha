@@ -21,8 +21,9 @@ Jogo infantil de exploração urbana em **um único arquivo HTML** (CSS embutido
 |---|---|
 | Carro de Polícia | Atira estrelas que param bandidos |
 | Caminhão de Bombeiro | Jato d'água que apaga incêndios |
-| Caminhão de Lixo | TURBO absurdo + aspirador: cata o entulho das explosões (e o lixo da rua), enche a caçamba e despeja no **Aterro** (+5 moedas por pedaço) |
-| Carro Esportivo | DASH elétrico com rastro de raios |
+| Caminhão de Lixo | TURBO-aspirador + **combo**: catar lixo rápido multiplica o pagamento no Aterro (até x9); sacos dourados valem +3 de combo |
+| Carro Esportivo | **DRIFT**: segure espaço nas curvas para deslizar com fumaça, marcas de pneu e pontos que viram moedas |
+| Helicóptero | **Redemoinho**: levanta carros de NPC, atordoa o bandido e aspira o lixo do alto (voa por cima de tudo, sem colisão) |
 
 ### Eventos aleatórios
 
@@ -34,6 +35,8 @@ Jogo infantil de exploração urbana em **um único arquivo HTML** (CSS embutido
 - Cidade procedural: 20 quarteirões, prédios com extrusão pseudo-3D, praça com fonte, parque, estacionamento, torres com heliponto
 - Vida ambiente: 8 carros de NPC, pássaros, sombras de nuvens, fumaça de escapamento, marcas de pneu
 - Colisões com prédios e outros carros (faíscas, tranco e quique) e explosões quando um tiro acerta um carro — fogo, fumaça, onda de choque e marca de queimado no asfalto; NPCs renascem depois. Dá até para atropelar o bandido!
-- Ciclo do lixo: carros explodidos deixam pneu e sucata na rua → caminhão de lixo cata (a caçamba enche visualmente, máx. 8) → leva ao Aterro no canto da cidade → os montes de lixo do aterro crescem a cada descarga
+- Ciclo do lixo com combo: carros explodidos deixam pneu e sucata na rua → caminhão cata (a caçamba enche visualmente, máx. 8) → despeja no Aterro pagando 5 moedas × combo (pegar lixo rápido sobe o multiplicador até x9; saco dourado raro dá +3) → os montes do aterro crescem a cada descarga
+- Drift com física de deslizamento (ângulo de movimento separado do ângulo do carro), fumaça, marcas de pneu e placar que vira moedas ao soltar
+- Helicóptero com rotor animado pairando acima da cidade; o redemoinho gira carros de NPC no ar (eles caem de volta) e atordoa o bandido para a polícia terminar o serviço
 - Web Audio API: motor, buzina, tiros, água, turbo, sirenes — tudo sintetizado, zero assets
 - GPS por BFS na malha viária, com redução de velocidade em curvas
