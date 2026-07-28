@@ -223,8 +223,8 @@ body.mode-race #comboHud, body.mode-race #driftHud{display:none}
 .menu-btn:active{transform:translateY(4px);box-shadow:0 3px 0 var(--navy)}
 .menu-foot{font:700 12px 'Nunito';color:#bfe6ff;margin-top:26px}
 
-#raceWin{position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:rgba(23,50,94,.6)}
-#raceWin.hidden{display:none}
+#raceWin,#gameOver{position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:rgba(23,50,94,.6)}
+#raceWin.hidden,#gameOver.hidden{display:none}
 .win-card{text-align:center;background:#fffdf7;border:5px solid var(--navy);border-radius:28px;
   padding:34px 48px;box-shadow:0 14px 0 rgba(0,0,0,.3);animation:popIn .5s cubic-bezier(.34,1.56,.64,1)}
 .win-card b{display:block;font:700 48px 'Fredoka';color:var(--navy)}
@@ -270,6 +270,7 @@ body.mode-race #comboHud, body.mode-race #driftHud{display:none}
   <div class="chip" id="chipStars"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="#ffce3a" stroke="#c8930a" stroke-width="1.6" stroke-linejoin="round"/></svg><b id="stars">0</b></div>
   <div class="chip" id="chipHearts"><svg viewBox="0 0 24 24"><path d="M12 21C7 17 3 13.8 3 9.5A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.5C21 13.8 17 17 12 21Z" fill="#ff5a7a" stroke="#c22748" stroke-width="1.8"/></svg><b id="hearts">0</b></div>
   <div class="chip" id="chipCargo"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1.5 13h-9Z" fill="#3f6b35" stroke="#27471f" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#27471f" stroke-width="2"/></svg><b id="cargoN">0</b></div>
+  <div class="chip" id="chipLives"><svg viewBox="0 0 24 24"><path d="M12 21C7 17 3 13.8 3 9.5A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.5C21 13.8 17 17 12 21Z" fill="#ff5a7a" stroke="#c22748" stroke-width="1.8"/></svg><b id="livesN">3</b></div>
 </div>
 
 <aside id="panel">
@@ -339,6 +340,18 @@ body.mode-race #comboHud, body.mode-race #driftHud{display:none}
     <div class="win-btns">
       <button id="btnAgain">CORRER DE NOVO</button>
       <button id="btnMenu">MENU</button>
+    </div>
+  </div>
+</div>
+
+<div id="gameOver" class="hidden">
+  <div class="win-card">
+    <b style="color:#d92626">FIM DE JOGO!</b>
+    <span>seu carro explodiu vezes demais…</span>
+    <div id="goStats" style="font:800 15px 'Nunito';color:var(--navy);margin-top:10px"></div>
+    <div class="win-btns">
+      <button id="btnRetry">JOGAR DE NOVO</button>
+      <button id="btnMenu2">MENU</button>
     </div>
   </div>
 </div>
@@ -649,6 +662,7 @@ const keys = new Set();
 const raw = new Set();
 const magic = { thr: 0, steer: 0 };
 let gameMode = 'menu';
+let lives = 3, over = false;
 const LAPS = 2;
 const CPS = [ {x:140,y:940},{x:140,y:140},{x:940,y:140},{x:2140,y:140},{x:2140,y:940},{x:2140,y:1740},{x:940,y:1740},{x:140,y:1740} ];
 const race = { count: 0, goT: 0, winner: null, lastBeep: 99 };
@@ -1483,14 +1497,19 @@ function explodeCar(x, y, color){
   }
 }
 function applyPlayerDamage(dmg){
-  if (state.invT > 0 || state.deadT > 0 || gameMode !== 'free') return;
+  if (state.invT > 0 || state.deadT > 0 || gameMode !== 'free' || over) return;
   state.hp -= dmg;
   if (state.hp <= 0){
     state.hp = 0;
     state.deadT = 1.6;
     explodeCar(state.pos.x, state.pos.y, VEH_COLOR[currentVeh] || '#2f7bff');
     state.vel = 0;
-    toast('BOOM! Seu carro explodiu!');
+    lives--;
+    coins = Math.max(0, coins - 10);
+    chipCoins.querySelector('b').textContent = coins;
+    updateLives();
+    if (lives <= 0) gameOver();
+    else toast('BOOM! Você perdeu 1 vida e 10 moedas!');
   }
 }
 function raceDamage(p, dmg){
@@ -2290,7 +2309,17 @@ window.addEventListener('blur', () => keys.clear());
 
 /* ================= UI ================= */
 const modal = $('modal'), modalCard = $('modalCard'), toastEl = $('toast');
-const chipCoins = $('chipCoins'), chipStars = $('chipStars'), chipHearts = $('chipHearts'), chipCargo = $('chipCargo');
+const chipCoins = $('chipCoins'), chipStars = $('chipStars'), chipHearts = $('chipHearts'), chipCargo = $('chipCargo'), chipLives = $('chipLives');
+function updateLives(){
+  $('livesN').textContent = lives;
+  chipLives.classList.remove('pop'); void chipLives.offsetWidth; chipLives.classList.add('pop');
+}
+function gameOver(){
+  over = true;
+  $('goStats').textContent = 'moedas: ' + coins + '  ·  estrelas: ' + stars + '  ·  corações: ' + hearts;
+  $('gameOver').classList.remove('hidden');
+  sfx.lose();
+}
 let coins = 0, stars = 0, hearts = 0;
 let toastT;
 function toast(msg){
@@ -2359,6 +2388,15 @@ $('btnFree').addEventListener('click', () => { ensureAudio(); sfx.pop(); startFr
 $('btnRace').addEventListener('click', () => { ensureAudio(); sfx.star(); startRace(); });
 $('btnAgain').addEventListener('click', () => { sfx.pop(); startRace(); });
 $('btnMenu').addEventListener('click', () => { sfx.pop(); toMenu(); });
+$('btnRetry').addEventListener('click', () => {
+  lives = 3; over = false; updateLives();
+  state.hp = 100; state.deadT = 0; state.invT = 2; state.vel = 0;
+  const rp = nearestRoadPoint(state.pos.x, state.pos.y);
+  state.pos = { x: rp.x, y: rp.y };
+  $('gameOver').classList.add('hidden');
+  sfx.star();
+});
+$('btnMenu2').addEventListener('click', () => { over = false; $('gameOver').classList.add('hidden'); toMenu(); });
 
 /* ================= CORRIDA 2 JOGADORES ================= */
 function updateNpcs(dt){
@@ -2548,6 +2586,8 @@ function startFree(){
   gameMode = 'free';
   document.body.className = 'mode-free';
   $('menu').classList.add('hidden');
+  lives = 3; over = false; updateLives();
+  state.hp = 100; state.deadT = 0; state.invT = 0;
 }
 function showWinner(){
   const p1won = race.winner === state;
@@ -2595,7 +2635,7 @@ function frame(now){
   resolvePlayerCollisions();
   if (state.deadT > 0){
     state.deadT -= dt;
-    if (state.deadT <= 0){
+    if (state.deadT <= 0 && lives > 0 && !over){
       const rp = nearestRoadPoint(state.pos.x, state.pos.y);
       state.pos = { x: rp.x, y: rp.y };
       state.hp = 100; state.invT = 2; state.vel = 0;
