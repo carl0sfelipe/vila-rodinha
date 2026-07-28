@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brookhaven City — Aventura Urbana 2D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ============ BASE ============ */
+:root{
+  --navy:#17325e; --ink:#44517a;
+  --blue:#2f7bff; --red:#ff5a5f; --yellow:#ffce3a;
+  --green:#3ecf6e; --pink:#ff5a7a; --orange:#ff9838;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Nunito',sans-serif;overflow:hidden;background:#9fd7ff}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+#map{position:fixed;inset:0;z-index:0}
+#brand,#panel,#hud-right,#hint,#speedo,#legend,#toast,#modal,#loader,#authErr{user-select:none}
+
+/* ============ MARCA / HUD TOPO ============ */
+#brand{position:fixed;top:14px;left:14px;z-index:20;display:flex;align-items:center;gap:10px;
+  background:#fff;border:4px solid var(--navy);border-radius:18px;padding:8px 16px 8px 12px;
+  box-shadow:0 6px 0 rgba(23,50,94,.3)}
+.brand-star{width:34px;height:34px;animation:spinSlow 8s linear infinite}
+#brand h1{font:700 19px/1 'Fredoka';color:var(--navy);letter-spacing:.5px}
+#brand h1 span{display:inline-block;background:var(--yellow);border:2px solid #c8930a;color:#7a5200;
+  border-radius:8px;padding:2px 8px 1px;transform:rotate(-2deg);margin-left:2px}
+#brand p{font:800 9px 'Nunito';letter-spacing:2.5px;color:var(--ink);margin-top:4px}
+
+#hud-right{position:fixed;top:14px;right:14px;z-index:20;display:flex;gap:8px}
+.chip{display:flex;align-items:center;gap:7px;background:#fff;border:3px solid var(--navy);
+  border-radius:999px;padding:6px 14px 6px 10px;box-shadow:0 4px 0 rgba(23,50,94,.3)}
+.chip svg{width:22px;height:22px}
+.chip b{font:600 17px 'Fredoka';color:var(--navy);min-width:26px;text-align:center}
+.chip.pop{animation:chipPop .45s}
+@keyframes chipPop{0%{transform:scale(1)}40%{transform:scale(1.28) rotate(-5deg)}100%{transform:scale(1)}}
+
+/* ============ PAINEL LATERAL ============ */
+#panel{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:20;width:212px;
+  background:#fffdf7;border:4px solid var(--navy);border-radius:24px;
+  box-shadow:0 9px 0 rgba(23,50,94,.3);overflow:hidden;max-height:92vh;overflow-y:auto}
+.panel-head{position:relative;background:linear-gradient(#7ec8ff,#c3e7ff);padding:12px 14px;
+  border-bottom:4px solid var(--navy);overflow:hidden;text-align:center}
+.panel-head span{position:relative;z-index:1;font:700 13px 'Fredoka';letter-spacing:1.5px;color:var(--navy)}
+.cloud{position:absolute;width:52px;fill:#fff;opacity:.85;top:6px}
+.cloud.c1{animation:drift 13s linear infinite}
+.cloud.c2{top:22px;width:38px;animation:drift 19s linear infinite;animation-delay:-8s}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(230px)}}
+#panel .sec{font:800 10px 'Nunito';letter-spacing:2px;color:var(--ink);margin:14px 14px 8px}
+.veh-list{display:flex;flex-direction:column;gap:9px;padding:0 12px}
+.veh-btn{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;
+  border:3px solid var(--navy);border-radius:16px;font:600 13.5px/1.15 'Fredoka';color:var(--navy);
+  text-align:left;box-shadow:0 5px 0 var(--navy);transition:transform .15s,box-shadow .15s}
+.veh-btn:hover{transform:translateY(-2px) rotate(-1deg);box-shadow:0 7px 0 var(--navy)}
+.veh-btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--navy)}
+.veh-btn.selected{box-shadow:0 5px 0 var(--navy),0 0 0 4px var(--yellow)}
+.veh-btn.selected::after{content:"✓";position:absolute;top:-9px;right:-7px;width:24px;height:24px;
+  background:var(--green);border:3px solid var(--navy);border-radius:50%;color:#fff;
+  font:900 13px/18px 'Nunito';text-align:center}
+.v-police{background:#dbe9ff}.v-fire{background:#ffe1e1}.v-lux{background:#fff1c4}
+.veh-ico{flex:none;width:26px}.veh-ico svg{width:100%;height:auto;display:block}
+.mis-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:0 12px 9px;
+  padding:9px 11px;border:3px solid var(--navy);border-radius:16px;color:#fff;
+  font:600 15px 'Fredoka';box-shadow:0 5px 0 var(--navy);transition:transform .15s,box-shadow .15s}
+.mis-btn:hover{transform:translateY(-2px) rotate(1deg);box-shadow:0 7px 0 var(--navy)}
+.mis-btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--navy)}
+.m-blue{background:var(--blue)}.m-green{background:var(--green)}.m-pink{background:var(--pink)}
+.mis-ico{flex:none;width:32px;height:32px;background:#fff;border-radius:50%;display:grid;place-items:center}
+.mis-ico svg{width:20px;height:20px}
+.horn-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);
+  margin:2px 12px 12px;padding:10px;background:var(--orange);border:3px solid var(--navy);
+  border-radius:16px;color:#fff;font:600 15px 'Fredoka';letter-spacing:1px;
+  box-shadow:0 5px 0 var(--navy);transition:transform .15s,box-shadow .15s}
+.horn-btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--navy)}
+.horn-btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--navy)}
+.horn-btn svg{width:20px;height:20px}
+.tip{font:700 11px 'Nunito';color:var(--ink);text-align:center;padding:0 14px 14px}
+
+/* ============ DICA / VELOCÍMETRO / TOAST / LEGENDA ============ */
+#hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;
+  display:flex;align-items:center;gap:10px;background:var(--navy);color:#fff;
+  border-radius:999px;padding:12px 24px;font:600 16px 'Fredoka';
+  box-shadow:0 6px 0 rgba(0,0,0,.25);animation:hintPulse 1.6s ease-in-out infinite;
+  transition:opacity .5s,transform .5s}
+#hint .dot{width:14px;height:14px;border-radius:50%;background:var(--yellow);animation:dotBlink 1.6s infinite}
+#hint.gone{opacity:0;transform:translateX(-50%) translateY(20px);pointer-events:none}
+@keyframes hintPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.05)}}
+@keyframes dotBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+#speedo{position:fixed;right:14px;bottom:22px;z-index:20;background:#fff;border:3px solid var(--navy);
+  border-radius:18px;padding:8px 18px;box-shadow:0 5px 0 rgba(23,50,94,.3);text-align:center}
+#speedo b{font:600 24px/1 'Fredoka';color:var(--navy)}
+#speedo span{display:block;font:800 10px 'Nunito';letter-spacing:1.5px;color:var(--ink)}
+
+#legend{position:fixed;right:14px;bottom:96px;z-index:15;background:rgba(23,50,94,.9);color:#fff;
+  border-radius:18px;padding:13px 17px;font:700 11.5px/2 'Nunito';box-shadow:0 5px 0 rgba(0,0,0,.2)}
+#legend h3{font:600 12px 'Fredoka';letter-spacing:1.5px;color:var(--yellow);margin-bottom:2px}
+#legend kbd{background:#fff;color:var(--navy);border-radius:5px;padding:1px 6px;
+  font:800 10px 'Nunito';margin-right:3px;white-space:nowrap}
+
+#toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-90px);z-index:40;
+  background:var(--yellow);border:3px solid var(--navy);border-radius:999px;padding:11px 26px;
+  font:600 16px 'Fredoka';color:#5c4000;box-shadow:0 5px 0 rgba(23,50,94,.3);
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+#toast.show{transform:translate(-50%,0)}
+
+/* ============ PINOS NO MAPA ============ */
+.pin{cursor:pointer;position:relative;transform-origin:50% 100%;transition:transform .2s;
+  filter:drop-shadow(0 5px 3px rgba(23,50,94,.35))}
+.pin:hover{transform:scale(1.15)}
+.pin svg{display:block;animation:bob 2.4s ease-in-out infinite}
+.pin .tag{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);
+  background:var(--navy);color:#fff;font:800 11px 'Nunito';padding:3px 10px;border-radius:999px;white-space:nowrap}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* ============ VEÍCULO ============ */
+.vehicle{pointer-events:none}
+.v-center{position:relative;transform:translateY(50%)}
+.v-center::before{content:"";position:absolute;left:50%;top:50%;width:48px;height:66px;
+  transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(23,50,94,.32),transparent)}
+.v-rot{position:relative;width:44px}
+.v-rot svg{display:block;width:100%;height:auto}
+.v-rot.honk svg{animation:honk .45s}
+.v-rot.swap svg{animation:swap .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes honk{0%,100%{transform:scale(1)}30%{transform:scale(1.18) rotate(-5deg)}60%{transform:scale(1.1) rotate(5deg)}}
+@keyframes swap{0%{transform:scale(.3) rotate(-180deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+
+/* ============ MODAL ============ */
+#modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(23,50,94,.55)}
+.modal-card{position:relative;background:#fffdf7;border:5px solid var(--navy);border-radius:28px;
+  padding:30px 34px 26px;text-align:center;max-width:min(92vw,380px);
+  box-shadow:0 14px 0 rgba(0,0,0,.28);animation:popIn .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{0%{transform:scale(.35) translateY(60px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+.m-x{position:absolute;top:-14px;right:-12px;width:38px;height:38px;background:var(--red);color:#fff;
+  border:3px solid var(--navy);border-radius:50%;font:900 16px 'Nunito';box-shadow:0 4px 0 var(--navy)}
+.m-x:active{transform:translateY(3px);box-shadow:0 1px 0 var(--navy)}
+.m-ico{width:94px;height:94px;margin:0 auto 8px}
+.m-ico svg{width:100%;height:100%}
+.m-star svg{animation:spinSlow 4s linear infinite}
+.m-heart svg{animation:beat 1s ease-in-out infinite}
+.m-chest svg{animation:chestShake .8s ease-in-out}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+@keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.2)}40%{transform:scale(.94)}55%{transform:scale(1.14)}}
+@keyframes chestShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(7deg)}}
+.modal-card h2{font:700 27px 'Fredoka';color:var(--navy);margin-bottom:6px}
+.modal-card p{font:700 15px/1.45 'Nunito';color:var(--ink)}
+.m-reward{display:inline-block;background:var(--yellow);border:3px solid #c8930a;color:#7a5200;
+  font:600 16px 'Fredoka';padding:7px 20px;border-radius:999px;margin:14px 0 18px}
+.m-btn{background:var(--green);color:#fff;border:3px solid var(--navy);border-radius:16px;
+  padding:13px 30px;font:600 17px 'Fredoka';box-shadow:0 5px 0 var(--navy);transition:transform .15s,box-shadow .15s}
+.m-btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--navy)}
+.m-btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--navy)}
+
+/* ============ PARTÍCULAS ============ */
+.coin-fly,.confetti-fly{position:fixed;left:0;top:0;z-index:60;pointer-events:none;
+  animation:flyOut 1.2s cubic-bezier(.2,.7,.3,1) forwards}
+.coin-fly{width:26px;height:26px;border-radius:50%;border:3px solid #b8860b;
+  background:radial-gradient(circle at 35% 30%,#ffe9a3,#ffce3a 55%,#e0a800)}
+.coin-fly::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;
+  font-size:13px;color:#b8860b}
+.confetti-fly{width:10px;height:16px;border-radius:3px;background:var(--c)}
+@keyframes flyOut{0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:0}
+  12%{opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1) rotate(var(--rot));opacity:0}}
+
+/* ============ LOADER / ERRO ============ */
+#loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+  background:linear-gradient(#7ec8ff,#d8f0ff);transition:opacity .6s}
+#loader.done{opacity:0;pointer-events:none}
+#loader .box{text-align:center;color:var(--navy)}
+#loader .car{width:64px;margin:0 auto 14px;animation:carBounce .9s ease-in-out infinite}
+#loader .car svg{width:100%}
+#loader p{font:600 20px 'Fredoka'}
+@keyframes carBounce{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
+#authErr{position:fixed;inset:0;z-index:110;display:grid;place-items:center;background:rgba(23,50,94,.7)}
+.err-card{background:#fff;border:5px solid var(--red);border-radius:24px;padding:30px 34px;
+  max-width:min(90vw,420px);text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.3)}
+.err-card h2{font:700 24px 'Fredoka';color:var(--red);margin-bottom:10px}
+.err-card p{font:700 15px/1.5 'Nunito';color:var(--ink)}
+.err-card code{background:#ffe1e1;border-radius:6px;padding:2px 8px;color:#8f1d22}
+
+/* ============ MOBILE ============ */
+@media (max-width:680px){
+  #panel{left:8px;right:8px;top:auto;bottom:8px;transform:none;width:auto;max-height:42vh}
+  .veh-list{flex-direction:row}.veh-btn{flex:1;font-size:12px}
+  #legend{display:none}
+  #hint{bottom:auto;top:76px}
+  #speedo{top:76px;right:8px;bottom:auto}
+  #brand h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<header id="brand">
+  <svg class="brand-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="#ffce3a" stroke="#c8930a" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  <div><h1>BROOKHAVEN <span>CITY</span></h1><p>AVENTURA URBANA 2D</p></div>
+</header>
+
+<div id="hud-right">
+  <div class="chip" id="chipCoins"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffce3a" stroke="#c8930a" stroke-width="2.5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#c8930a" stroke-width="2"/></svg><b id="coins">0</b></div>
+  <div class="chip" id="chipStars"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="#ffce3a" stroke="#c8930a" stroke-width="1.6" stroke-linejoin="round"/></svg><b id="stars">0</b></div>
+  <div class="chip" id="chipHearts"><svg viewBox="0 0 24 24"><path d="M12 21C7 17 3 13.8 3 9.5A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.5C21 13.8 17 17 12 21Z" fill="#ff5a7a" stroke="#c22748" stroke-width="1.8"/></svg><b id="hearts">0</b></div>
+</div>
+
+<aside id="panel">
+  <div class="panel-head">
+    <svg class="cloud c1" viewBox="0 0 64 32"><ellipse cx="20" cy="20" rx="14" ry="9"/><ellipse cx="36" cy="15" rx="16" ry="11"/><ellipse cx="50" cy="21" rx="12" ry="8"/></svg>
+    <svg class="cloud c2" viewBox="0 0 64 32"><ellipse cx="20" cy="20" rx="14" ry="9"/><ellipse cx="36" cy="15" rx="16" ry="11"/><ellipse cx="50" cy="21" rx="12" ry="8"/></svg>
+    <span>GARAGEM &amp; MISSÕES</span>
+  </div>
+  <div class="sec">ESCOLHA SEU VEÍCULO</div>
+  <div class="veh-list">
+    <button class="veh-btn v-police selected" data-veh="police"><span class="veh-ico"></span><span>Carro de<br>Polícia</span></button>
+    <button class="veh-btn v-fire" data-veh="fire"><span class="veh-ico"></span><span>Caminhão de<br>Bombeiro</span></button>
+    <button class="veh-btn v-lux" data-veh="lux"><span class="veh-ico"></span><span>Carro<br>de Luxo</span></button>
+  </div>
+  <div class="sec">MISSÕES RÁPIDAS</div>
+  <button class="mis-btn m-blue" data-mis="police"><span class="mis-ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="#ffce3a" stroke="#c8930a" stroke-width="1.6" stroke-linejoin="round"/></svg></span>Delegacia</button>
+  <button class="mis-btn m-green" data-mis="park"><span class="mis-ico"><svg viewBox="0 0 24 24"><rect x="10.5" y="14" width="3" height="7" rx="1" fill="#7a4a21"/><circle cx="12" cy="9" r="6.5" fill="#3ecf6e"/><circle cx="7" cy="12" r="4" fill="#2fb45c"/><circle cx="17" cy="12" r="4" fill="#2fb45c"/></svg></span>Parque</button>
+  <button class="mis-btn m-pink" data-mis="hospital"><span class="mis-ico"><svg viewBox="0 0 24 24"><path d="M12 21C7 17 3 13.8 3 9.5A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.5C21 13.8 17 17 12 21Z" fill="#ff5a7a" stroke="#c22748" stroke-width="1.8"/></svg></span>Hospital</button>
+  <button class="horn-btn" id="hornBtn"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="#fff"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>BUZINA</button>
+  <div class="tip">Dica: existe um cofre secreto escondido pela cidade…</div>
+</aside>
+
+<div id="hint"><span class="dot"></span>Clique no mapa, role o mouse ou use WASD!</div>
+<div id="speedo"><b id="kmh">0</b><span>KM/H</span></div>
+
+<div id="legend">
+  <h3>CONTROLES MÁGICOS</h3>
+  <div><kbd>scroll ↕</kbd>acelerar / ré</div>
+  <div><kbd>scroll ↔</kbd>virar o volante</div>
+  <div><kbd>pinça</kbd>zoom &nbsp;•&nbsp; <kbd>girar 2 dedos</kbd>drift (Safari)</div>
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>ou setas — dirigir</div>
+  <div><kbd>espaço</kbd>freio de mão &nbsp;•&nbsp; <kbd>H</kbd>buzina</div>
+  <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>trocar carro &nbsp;•&nbsp; <kbd>clique</kbd>piloto automático</div>
+</div>
+
+<div id="toast"></div>
+
+<div id="modal" class="hidden"><div class="modal-card" id="modalCard"></div></div>
+
+<div id="loader"><div class="box"><div class="car" id="loaderCar"></div><p>Carregando a cidade…</p></div></div>
+
+<div id="authErr" class="hidden"><div class="err-card">
+  <h2>Ops! Faltou a chave do mapa</h2>
+  <p>Troque <code>YOUR_API_KEY</code> pela sua chave do Google Maps no final deste arquivo e recarregue a página.</p>
+</div></div>
+
+<script>
+/* ================= CONFIGURAÇÃO ================= */
+const START = { lat: 40.7580, lng: -73.9855 }; // Times Square, NYC
+
+const VEHICLES = {
+  police: { speed: 70, svg: `<svg viewBox="0 0 64 96"><rect x="1" y="14" width="11" height="20" rx="5" fill="#1b2430"/><rect x="52" y="14" width="11" height="20" rx="5" fill="#1b2430"/><rect x="1" y="62" width="11" height="20" rx="5" fill="#1b2430"/><rect x="52" y="62" width="11" height="20" rx="5" fill="#1b2430"/><rect x="8" y="4" width="48" height="88" rx="17" fill="#2f7bff" stroke="#17325e" stroke-width="3"/><rect x="27" y="5" width="10" height="16" rx="3" fill="#fff" opacity=".9"/><rect x="27" y="76" width="10" height="15" rx="3" fill="#fff" opacity=".9"/><rect x="15" y="24" width="34" height="15" rx="6" fill="#bfe6ff" stroke="#17325e" stroke-width="2.5"/><rect x="15" y="64" width="34" height="11" rx="5" fill="#bfe6ff" stroke="#17325e" stroke-width="2.5"/><rect x="15" y="45" width="16" height="10" rx="3.5" fill="#ff4757" stroke="#17325e" stroke-width="2.5"/><rect x="33" y="45" width="16" height="10" rx="3.5" fill="#274bdb" stroke="#17325e" stroke-width="2.5"/><circle cx="17" cy="9" r="3.2" fill="#ffe27a" stroke="#17325e" stroke-width="1.5"/><circle cx="47" cy="9" r="3.2" fill="#ffe27a" stroke="#17325e" stroke-width="1.5"/></svg>` },
+  fire:   { speed: 55, svg: `<svg viewBox="0 0 64 110"><rect x="1" y="12" width="11" height="18" rx="5" fill="#1b2430"/><rect x="52" y="12" width="11" height="18" rx="5" fill="#1b2430"/><rect x="1" y="48" width="11" height="18" rx="5" fill="#1b2430"/><rect x="52" y="48" width="11" height="18" rx="5" fill="#1b2430"/><rect x="1" y="82" width="11" height="18" rx="5" fill="#1b2430"/><rect x="52" y="82" width="11" height="18" rx="5" fill="#1b2430"/><rect x="8" y="3" width="48" height="104" rx="11" fill="#ff5a5f" stroke="#7f1d1d" stroke-width="3"/><rect x="10" y="4" width="44" height="7" rx="3.5" fill="#f8fafc"/><rect x="14" y="14" width="36" height="14" rx="5" fill="#bfe6ff" stroke="#7f1d1d" stroke-width="2.5"/><rect x="25" y="34" width="14" height="66" rx="5" fill="#e8eef7" stroke="#7f1d1d" stroke-width="2.5"/><path d="M25 46h14M25 58h14M25 70h14M25 82h14M25 94h14" stroke="#7f1d1d" stroke-width="2.5"/><circle cx="17" cy="8" r="3" fill="#ffd166" stroke="#7f1d1d" stroke-width="1.5"/><circle cx="47" cy="8" r="3" fill="#ffd166" stroke="#7f1d1d" stroke-width="1.5"/></svg>` },
+  lux:    { speed: 95, svg: `<svg viewBox="0 0 64 96"><rect x="2" y="16" width="10" height="19" rx="5" fill="#1b2430"/><rect x="52" y="16" width="10" height="19" rx="5" fill="#1b2430"/><rect x="2" y="60" width="10" height="19" rx="5" fill="#1b2430"/><rect x="52" y="60" width="10" height="19" rx="5" fill="#1b2430"/><path d="M32 2c13 3 20 15 20 30v36c0 13-8 24-20 24S12 81 12 68V32C12 17 19 5 32 2Z" fill="#ffce3a" stroke="#8a6d00" stroke-width="3"/><rect x="24" y="6" width="5" height="84" rx="2.5" fill="#17325e" opacity=".85"/><rect x="35" y="6" width="5" height="84" rx="2.5" fill="#17325e" opacity=".85"/><rect x="17" y="27" width="30" height="14" rx="7" fill="#bfe6ff" stroke="#8a6d00" stroke-width="2.5"/><rect x="19" y="64" width="26" height="10" rx="5" fill="#bfe6ff" stroke="#8a6d00" stroke-width="2.5"/><rect x="11" y="87" width="42" height="7" rx="3.5" fill="#8a6d00"/><circle cx="18" cy="8" r="3" fill="#fff" stroke="#8a6d00" stroke-width="1.5"/><circle cx="46" cy="8" r="3" fill="#fff" stroke="#8a6d00" stroke-width="1.5"/></svg>` }
+};
+
+const pinSVG = (bg, inner) => `<svg width="56" height="72" viewBox="0 0 58 74"><path d="M29 72C29 72 4 44 4 27a25 25 0 1 1 50 0C54 44 29 72 29 72Z" fill="${bg}" stroke="#17325e" stroke-width="3"/><circle cx="29" cy="27" r="18" fill="#fff" opacity=".94"/>${inner}</svg>`;
+
+const POIS = {
+  police:   { lat: 40.7636, lng: -73.9828, tag: 'Delegacia',
+    pin: pinSVG('#2f7bff', '<path d="M29 14l3.2 8.6 9.2.4-7.2 6.7 1.4 9.3-6.6-4.5-6.6 4.5 1.4-9.3-7.2-6.7 9.2-.4Z" fill="#ffce3a" stroke="#c8930a" stroke-width="2" stroke-linejoin="round"/>'),
+    title: 'Delegacia Estrela!', msg: 'Uhu! Você patrulhou a cidade e deixou todo mundo seguro.',
+    reward: '+5 Estrelas', btn: 'Continuar', cls: 'm-star',
+    icon: '<svg viewBox="0 0 100 100"><path d="M50 6l11 26 28 2.5-21 18.5 6.5 27L50 66.5 25.5 80l6.5-27L11 34.5 39 32Z" fill="#ffce3a" stroke="#c8930a" stroke-width="5" stroke-linejoin="round"/></svg>',
+    onOpen(){ addReward('stars', 5, chipStars); sfx.siren(); setTimeout(sfx.star, 350); } },
+  hospital: { lat: 40.7702, lng: -73.9887, tag: 'Hospital',
+    pin: pinSVG('#ff5a7a', '<path d="M29 36c-7-5-12-9.4-12-15a6.6 6.6 0 0 1 12-4 6.6 6.6 0 0 1 12 4c0 5.6-5 10-12 15Z" fill="#ff5a7a" stroke="#c22748" stroke-width="2"/>'),
+    title: 'Hospital Coração!', msg: 'Você ajudou a cuidar dos dodóis. Todo mundo sarou!',
+    reward: '+3 Corações', btn: 'Continuar', cls: 'm-heart',
+    icon: '<svg viewBox="0 0 100 100"><path d="M50 88C28 72 10 58 10 38a21 21 0 0 1 40-9 21 21 0 0 1 40 9c0 20-18 34-40 50Z" fill="#ff5a7a" stroke="#c22748" stroke-width="5"/></svg>',
+    onOpen(){ addReward('hearts', 3, chipHearts); sfx.heal(); } },
+  vault:    { lat: 40.7552, lng: -73.9903, tag: 'Cofre Secreto',
+    pin: pinSVG('#ff9838', '<g stroke="#4a2c12" stroke-width="2"><rect x="16" y="25" width="26" height="13" rx="3" fill="#a0632f"/><path d="M16 25v-3c0-5 5.8-8 13-8s13 3 13 8v3" fill="#7a4a21"/><rect x="26.5" y="16" width="5" height="20" fill="#ffce3a" stroke="#c8930a"/><circle cx="29" cy="29" r="3.4" fill="#ffce3a" stroke="#c8930a"/></g><circle cx="29" cy="29" r="1.2" fill="#4a2c12"/>'),
+    title: 'Cofre Secreto!', msg: 'Você achou o tesouro escondido de Brookhaven!',
+    reward: '+20 Moedas', btn: 'Pegar tudo!', cls: 'm-chest',
+    icon: '<svg viewBox="0 0 100 100"><rect x="14" y="46" width="72" height="38" rx="8" fill="#a0632f" stroke="#4a2c12" stroke-width="5"/><path d="M14 46v-8c0-14 16-24 36-24s36 10 36 24v8" fill="#7a4a21" stroke="#4a2c12" stroke-width="5"/><rect x="42" y="18" width="16" height="62" fill="#ffce3a" stroke="#c8930a" stroke-width="4"/><circle cx="50" cy="56" r="8" fill="#ffce3a" stroke="#c8930a" stroke-width="4"/><circle cx="50" cy="56" r="3" fill="#4a2c12"/></svg>',
+    onOpen(){ setTimeout(() => {
+      addReward('coins', 20, chipCoins); sfx.coin();
+      const r = modalCard.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + 130, 'coin', 30);
+    }, 450); } },
+  park: { lat: 40.7649, lng: -73.9763 }
+};
+
+const MISSION_TOAST = { police: 'A caminho da Delegacia!', park: 'Vamos ao Parque!', hospital: 'Rumo ao Hospital!' };
+
+/* ================= ÁUDIO (Web Audio API) ================= */
+let AC = null, eng = null, noiseBuf = null;
+function ensureAudio() {
+  if (!AC) {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const o1 = AC.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 45;
+    const o2 = AC.createOscillator(); o2.type = 'square';   o2.frequency.value = 22;
+    const f  = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; f.Q.value = 2;
+    const g  = AC.createGain(); g.gain.value = 0;
+    const lfo = AC.createOscillator(); lfo.frequency.value = 9;
+    const lg = AC.createGain(); lg.gain.value = 6;
+    lfo.connect(lg); lg.connect(o1.frequency);
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(AC.destination);
+    o1.start(); o2.start(); lfo.start();
+    eng = { o1, o2, f, g };
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * .4, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (AC.state === 'suspended') AC.resume();
+}
+function engine(kmh) {
+  if (!eng) return;
+  const t = AC.currentTime, base = 45 + kmh * 1.1;
+  eng.o1.frequency.setTargetAtTime(base, t, .08);
+  eng.o2.frequency.setTargetAtTime(base / 2, t, .08);
+  eng.f.frequency.setTargetAtTime(200 + kmh * 6, t, .1);
+  eng.g.gain.setTargetAtTime(kmh > 2 ? .055 : 0, t, .15);
+}
+function tone(freq, dur, type = 'sine', vol = .18, when = 0, slideTo = null) {
+  if (!AC) return;
+  const t = AC.currentTime + when;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + .01);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  coin(){ [988,1319,1568,2093].forEach((f,i)=>tone(f,.12,'triangle',.18,i*.07)); },
+  horn(){ tone(392,.35,'square',.12); tone(494,.35,'square',.12); },
+  siren(){ tone(600,.8,'sawtooth',.08,0,1200); tone(1200,.8,'sawtooth',.06,.1,600); },
+  heal(){ [523,659,784,1047].forEach((f,i)=>tone(f,.25,'sine',.14,i*.09)); },
+  star(){ [784,988,1175,1568].forEach((f,i)=>tone(f,.15,'triangle',.16,i*.06)); },
+  pop(){ tone(700,.09,'square',.1,0,1400); },
+  skid(){
+    if (!AC || !noiseBuf) return;
+    const t = AC.currentTime;
+    const src = AC.createBufferSource(); src.buffer = noiseBuf;
+    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 1.4;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(.14, t); g.gain.exponentialRampToValueAtTime(.001, t + .35);
+    src.connect(f); f.connect(g); g.connect(AC.destination);
+    src.start(t); src.stop(t + .4);
+  }
+};
+
+/* ================= ESTADO / UTILIDADES ================= */
+let map, AdvancedMarker, marker, rotEl, currentVeh = 'police';
+let mode = 'idle'; // idle | auto (piloto automático) | free (direção livre)
+const state = { pos: { ...START }, rot: 0, vel: 0, moving: false, target: null, mission: null };
+const keys = new Set();
+const magic = { thr: 0, steer: 0 }; // impulsos do scroll do Magic Mouse (com decaimento)
+let skidT = 0, lastKmh = -1;
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const modal = $('modal'), modalCard = $('modalCard'), toastEl = $('toast'),
+      hintEl = $('hint'), kmhEl = $('kmh'),
+      chipCoins = $('chipCoins'), chipStars = $('chipStars'), chipHearts = $('chipHearts');
+let coins = 0, stars = 0, hearts = 0;
+
+function distMeters(a, b) {
+  const R = 6371000, rl = Math.PI / 180;
+  const dLa = (b.lat - a.lat) * rl, dLo = (b.lng - a.lng) * rl;
+  const s = Math.sin(dLa/2)**2 + Math.cos(a.lat*rl)*Math.cos(b.lat*rl)*Math.sin(dLo/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+function bearing(a, b) {
+  const rl = Math.PI/180, dLng = (b.lng - a.lng) * rl;
+  const la1 = a.lat*rl, la2 = b.lat*rl;
+  return Math.atan2(Math.sin(dLng)*Math.cos(la2), Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(dLng)) * 180/Math.PI;
+}
+const lerpAngle = (a,b,t) => a + (((b - a + 540) % 360) - 180) * t;
+
+function setSpeed(kmh) {
+  if (kmh === lastKmh) return;
+  lastKmh = kmh; kmhEl.textContent = kmh; engine(kmh);
+}
+function addReward(key, n, chip) {
+  if (key === 'coins') coins += n; if (key === 'stars') stars += n; if (key === 'hearts') hearts += n;
+  const el = chip.querySelector('b');
+  el.textContent = { coins, stars, hearts }[key];
+  chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
+}
+let toastT;
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+function burst(x, y, type = 'coin', n = 26) {
+  const colors = ['#ff5a5f','#3ecf6e','#2f7bff','#ffce3a','#ff5a7a','#ff9838'];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div');
+    el.className = type === 'coin' ? 'coin-fly' : 'confetti-fly';
+    if (type !== 'coin') el.style.setProperty('--c', colors[i % colors.length]);
+    const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 190;
+    el.style.setProperty('--dx', Math.cos(a) * d + 'px');
+    el.style.setProperty('--dy', (Math.sin(a) * d - 70) + 'px');
+    el.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.animationDelay = (Math.random() * .18) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1700);
+  }
+}
+function trySkid(dt) { skidT -= dt; if (skidT <= 0) { sfx.skid(); skidT = .4; } }
+
+/* ================= MODOS DE MOVIMENTO ================= */
+function enterFree() {
+  if (mode !== 'free') { mode = 'free'; state.moving = false; state.mission = null; }
+  hintEl.classList.add('gone');
+}
+function driveTo(lat, lng, mission = null, label = '') {
+  ensureAudio();
+  mode = 'auto'; state.vel = 0;
+  state.target = { lat, lng }; state.mission = mission; state.moving = true;
+  if (label) toast(label);
+  hintEl.classList.add('gone');
+}
+function stopVehicle() {
+  state.moving = false; state.mission = null; state.vel = 0;
+  setSpeed(0);
+}
+function tickAuto(dt) {
+  const V = VEHICLES[currentVeh];
+  const d = distMeters(state.pos, state.target);
+  const targetSpeed = d < 8 ? 0 : V.speed;
+  state.vel += (targetSpeed - state.vel) * Math.min(1, dt * (targetSpeed > state.vel ? 2.2 : 3.5));
+  if (d < 4) { arrive(); return; }
+  const f = (state.vel * dt) / d;
+  state.pos.lat += (state.target.lat - state.pos.lat) * f;
+  state.pos.lng += (state.target.lng - state.pos.lng) * f;
+  state.rot = lerpAngle(state.rot, bearing(state.pos, state.target), Math.min(1, dt * 7));
+  rotEl.style.transform = `rotate(${state.rot}deg)`;
+  marker.position = state.pos;
+  map.setCenter(state.pos);
+  setSpeed(Math.round(state.vel * 3.6));
+}
+function tickFree(dt) {
+  const kThr  = (keys.has('up') ? 1 : 0) - (keys.has('down') ? 1 : 0);
+  const kSter = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+  const thr   = clamp(kThr + magic.thr, -1, 1);
+  const steer = clamp(kSter + magic.steer, -1, 1);
+  magic.thr   *= Math.pow(.5, dt / .6);  // decaimento suave dos gestos do mouse
+  magic.steer *= Math.pow(.5, dt / .6);
+
+  const V = VEHICLES[currentVeh];
+  const brake = keys.has('brake');
+  state.vel += thr * 42 * dt;
+  state.vel -= state.vel * (brake ? 3.2 : .7) * dt;
+  state.vel = clamp(state.vel, -V.speed * .4, V.speed);
+  if (Math.abs(state.vel) < .3 && thr === 0) state.vel = 0;
+
+  const grip = Math.min(1, Math.abs(state.vel) / 12) * Math.sign(state.vel || 1);
+  state.rot += steer * 165 * dt * grip * (brake ? 1.7 : 1);
+
+  const h = state.rot * Math.PI / 180, m = state.vel * dt;
+  state.pos.lat += Math.cos(h) * m / 111320;
+  state.pos.lng += Math.sin(h) * m / (111320 * Math.cos(state.pos.lat * Math.PI / 180));
+
+  rotEl.style.transform = `rotate(${state.rot}deg)`;
+  marker.position = state.pos;
+  map.setCenter(state.pos);
+  setSpeed(Math.round(Math.abs(state.vel) * 3.6));
+
+  if (brake && Math.abs(state.vel) > 14 && Math.abs(steer) > .2) trySkid(dt);
+}
+function arrive() {
+  state.pos = { ...state.target };
+  marker.position = state.pos; map.setCenter(state.pos);
+  state.moving = false; state.vel = 0; setSpeed(0);
+  const m = state.mission; state.mission = null;
+  if (m === 'police' || m === 'hospital') setTimeout(() => openPoi(m), 350);
+  else if (m === 'park') {
+    toast('Você chegou ao Parque!');
+    sfx.star();
+    burst(innerWidth / 2, innerHeight / 2, 'confetti', 36);
+  }
+}
+let lastT = 0;
+function loop(now) {
+  const dt = Math.min((now - lastT) / 1000, .05); lastT = now;
+  if (mode === 'auto' && state.moving) tickAuto(dt);
+  else if (mode === 'free') tickFree(dt);
+  else setSpeed(0);
+  requestAnimationFrame(loop);
+}
+
+/* ================= MODAL ================= */
+function openPoi(key) {
+  stopVehicle();
+  const p = POIS[key];
+  modalCard.innerHTML = `
+    <button class="m-x" aria-label="Fechar">✕</button>
+    <div class="m-ico ${p.cls}">${p.icon}</div>
+    <h2>${p.title}</h2><p>${p.msg}</p><br>
+    <div class="m-reward">${p.reward}</div><br>
+    <button class="m-btn">${p.btn}</button>`;
+  modal.classList.remove('hidden');
+  modalCard.querySelector('.m-x').onclick = closeModal;
+  modalCard.querySelector('.m-btn').onclick = closeModal;
+  p.onOpen();
+}
+function closeModal(){ modal.classList.add('hidden'); }
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+/* ================= MAPA ================= */
+async function initMap() {
+  ({ Map } = await google.maps.importLibrary('maps'));
+  ({ AdvancedMarkerElement: AdvancedMarker } = await google.maps.importLibrary('marker'));
+
+  // mapId habilita Advanced Markers + prédios 3D (mapa vetorial).
+  // "DEMO_MAP_ID" funciona em desenvolvimento; em produção crie um Map ID no Cloud Console.
+  map = new Map(document.getElementById('map'), {
+    center: START, zoom: 18, tilt: 45,
+    mapId: 'DEMO_MAP_ID',
+    disableDefaultUI: true,
+    clickableIcons: false,
+    keyboardShortcuts: false,
+    backgroundColor: '#9fd7ff'
+  });
+  map.addListener('idle', () => $('loader').classList.add('done'), { once: true });
+  map.addListener('click', e => driveTo(e.latLng.lat(), e.latLng.lng()));
+  map.addListener('dblclick', honk);
+
+  const vehicleEl = document.createElement('div');
+  vehicleEl.className = 'vehicle';
+  vehicleEl.innerHTML = '<div class="v-center"><div class="v-rot"></div></div>';
+  rotEl = vehicleEl.querySelector('.v-rot');
+  rotEl.innerHTML = VEHICLES[currentVeh].svg;
+
+  marker = new AdvancedMarker({
+    map, position: { lat: START.lat, lng: START.lng }, content: vehicleEl, zIndex: 99
+  });
+
+  ['police', 'hospital', 'vault'].forEach((key, i) => {
+    const p = POIS[key];
+    const el = document.createElement('div');
+    el.className = 'pin';
+    el.innerHTML = p.pin + `<span class="tag">${p.tag}</span>`;
+    el.querySelector('svg').style.animationDelay = (i * .7) + 's';
+    new AdvancedMarker({ map, position: { lat: p.lat, lng: p.lng }, content: el, zIndex: 10 });
+    el.addEventListener('click', ev => { ev.stopPropagation(); ensureAudio(); openPoi(key); });
+  });
+
+  requestAnimationFrame(t => { lastT = t; requestAnimationFrame(loop); });
+}
+window.gm_authFailure = () => {
+  $('loader').classList.add('done');
+  $('authErr').classList.remove('hidden');
+};
+
+/* ============ CONTROLES MÁGICOS: Magic Mouse + Magic Keyboard ============ */
+function honk() {
+  ensureAudio(); sfx.horn();
+  if (!rotEl) return;
+  rotEl.classList.remove('honk'); void rotEl.offsetWidth; rotEl.classList.add('honk');
+}
+function selectVeh(id) {
+  currentVeh = id;
+  document.querySelectorAll('.veh-btn').forEach(x =>
+    x.classList.toggle('selected', x.dataset.veh === id));
+  if (!rotEl) return;
+  rotEl.innerHTML = VEHICLES[id].svg;
+  rotEl.classList.remove('swap'); void rotEl.offsetWidth; rotEl.classList.add('swap');
+  ensureAudio(); sfx.pop();
+}
+
+// Magic Mouse: scroll de 2 dedos = volante/acelerador; pinça = zoom
+window.addEventListener('wheel', e => {
+  if (!map) return;
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) { // pinça (Chrome envia wheel com ctrlKey)
+    map.setZoom(clamp(map.getZoom() - e.deltaY * .01, 15, 21));
+    return;
+  }
+  enterFree();
+  magic.thr   = clamp(magic.thr - e.deltaY * .012, -1, 1);
+  magic.steer = clamp(magic.steer + e.deltaX * .018, -1, 1);
+}, { passive: false });
+
+// Safari: gestos nativos de pinça (scale) e rotação de 2 dedos (rotation) = drift!
+let gZoom0 = 18, gRot0 = 0;
+const mapEl = $('map');
+mapEl.addEventListener('gesturestart', e => {
+  e.preventDefault();
+  gZoom0 = map.getZoom(); gRot0 = state.rot;
+  enterFree();
+});
+mapEl.addEventListener('gesturechange', e => {
+  e.preventDefault();
+  map.setZoom(clamp(gZoom0 + Math.log2(e.scale), 15, 21));
+  state.rot = gRot0 + e.rotation;
+  if (rotEl) rotEl.style.transform = `rotate(${state.rot}deg)`;
+  if (Math.abs(e.rotation) > 25) trySkid(.05);
+});
+mapEl.addEventListener('gestureend', e => e.preventDefault());
+
+// Magic Keyboard
+const KEYMAP = {
+  KeyW:'up', ArrowUp:'up', KeyS:'down', ArrowDown:'down',
+  KeyA:'left', ArrowLeft:'left', KeyD:'right', ArrowRight:'right',
+  Space:'brake'
+};
+window.addEventListener('keydown', e => {
+  if (e.code === 'Escape') { closeModal(); return; }
+  if (!modal.classList.contains('hidden')) return;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'KeyH') return honk();
+  if (e.code === 'Digit1') return selectVeh('police');
+  if (e.code === 'Digit2') return selectVeh('fire');
+  if (e.code === 'Digit3') return selectVeh('lux');
+  const k = KEYMAP[e.code];
+  if (k) { keys.add(k); enterFree(); }
+});
+window.addEventListener('keyup', e => {
+  const k = KEYMAP[e.code];
+  if (k) keys.delete(k);
+});
+
+/* ================= UI ================= */
+document.addEventListener('pointerdown', ensureAudio, { once: true });
+$('loaderCar').innerHTML = VEHICLES.police.svg;
+
+document.querySelectorAll('.veh-btn').forEach(b => {
+  b.querySelector('.veh-ico').innerHTML = VEHICLES[b.dataset.veh].svg;
+  b.addEventListener('click', () => selectVeh(b.dataset.veh));
+});
+document.querySelectorAll('.mis-btn').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.mis, p = POIS[k];
+  driveTo(p.lat, p.lng, k, MISSION_TOAST[k]);
+}));
+$('hornBtn').addEventListener('click', honk);
+</script>
+<script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&v=beta&loading=async&callback=initMap"
+        async onerror="document.getElementById('loader').classList.add('done');document.getElementById('authErr').classList.remove('hidden');"></script>
+</body>
+</html>
