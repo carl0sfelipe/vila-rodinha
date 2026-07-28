@@ -9,20 +9,31 @@ Jogo infantil de exploração urbana em **um único arquivo HTML** (CSS embutido
 | `index.html` | **Cidade 100% offline** desenhada em canvas — procedural, sem nenhuma API. É só abrir no navegador. |
 | `google-maps.html` | Versão sobreposta ao **Google Maps** (Advanced Markers). Troque `YOUR_API_KEY` pela sua chave antes de rodar. |
 
-## Como jogar (index.html)
+## Modos de jogo
+
+Ao abrir, um menu deixa escolher:
+
+- **Cidade Livre** (1 jogador) — explore, atire, apague incêndios, catar lixo, pare bandidos
+- **Corrida Maluca** (2 jogadores, tela dividida) — 2 voltas por 8 checkpoints ao redor da cidade
+  - **P1**: setas + **Shift direito** (turbo) · **P2**: WASD + **espaço** (turbo)
+  - Drift automático nas curvas, medidor de turbo, aviso de sentido errado, placar de volta/CP
+  - Os dois carros batem um no outro (com dano!) e quem explodir renasce na rua mais próxima
+
+## Como jogar (Cidade Livre)
 
 - **Clique na rua** → piloto automático traça a rota pelo quarteirão (pathfinding BFS)
-- **WASD / setas** → direção livre · **scroll do Magic Mouse** → acelerar/virar · **pinça** → zoom · **girar 2 dedos (Safari)** → drift
-- **H** buzina · **1 2 3 4** troca de veículo · **clique no minimapa** → ir até lá
+- **WASD / setas** → direção livre · **scroll do Magic Mouse** → acelerar/virar · **pinça** → zoom
+- **H** buzina · **1–6** troca de veículo · **clique no minimapa** → ir até lá
+- **Barra de vida em todos os carros**: pancadas tiram vida, abaixo de 35% o carro **pega fogo** (fumaça + chamas + perde velocidade) e a 0% **explode** — explosões causam dano em cadeia nos carros próximos!
 
 ### Poderes especiais (ESPAÇO)
 
 | Veículo | Poder |
 |---|---|
-| Carro de Polícia | Atira estrelas que param bandidos |
+| Carro de Polícia | Atira estrelas que danificam o carro do bandido até ele explodir |
 | Caminhão de Bombeiro | Jato d'água que apaga incêndios |
 | Caminhão de Lixo | TURBO-aspirador + **combo**: catar lixo rápido multiplica o pagamento no Aterro (até x9); sacos dourados valem +3 de combo |
-| Carro Esportivo | **DRIFT**: segure espaço nas curvas para deslizar com fumaça, marcas de pneu e pontos que viram moedas |
+| Esportivo Vermelho / Azul | **Drift automático** nas curvas (fumaça, marcas de pneu, pontos que viram moedas) + **TURBO** com medidor |
 | Helicóptero | **Redemoinho**: levanta carros de NPC, atordoa o bandido e aspira o lixo do alto (voa por cima de tudo, sem colisão) |
 
 ### Eventos aleatórios
