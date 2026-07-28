@@ -311,6 +311,7 @@ body.mode-race #comboHud, body.mode-race #driftHud{display:none}
   <div>esportivos: drift automático + TURBO (espaço) · helicóptero: REDERMOINHO</div>
   <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd>trocar veículo &nbsp;•&nbsp; <kbd>H</kbd>buzina</div>
   <div>carros aguentam pancada, pegam fogo com vida baixa e EXPLODEM!</div>
+  <div>OFICINA: pare no círculo verde para consertar (1 moeda = 5 de vida)</div>
   <div><kbd>minimapa</kbd>clique para ir até lá</div>
 </div>
 
@@ -379,7 +380,7 @@ const RX = [140, 540, 940, 1340, 1740, 2140];
 const RY = [140, 540, 940, 1340, 1740];
 const HALF = 36;
 const SPECIALS = { '0,0':'plaza', '0,1':'police', '3,0':'hospital', '4,1':'towers',
-                   '2,2':'park', '3,2':'parking', '4,3':'bank', '0,3':'aterro' };
+                   '2,2':'park', '3,2':'parking', '4,3':'bank', '0,3':'aterro', '2,1':'oficina' };
 const ROOF_COLORS = ['#f2a65a','#ef7674','#7fb069','#64a6bd','#e9c46a','#c98bb9','#8fbfe0','#f4845f','#9bc1a9','#e8a0b3'];
 
 const buildings = [], trees = [], parked = [], manholes = [], patches = [], speckles = [];
@@ -466,8 +467,10 @@ const MISSION_TOAST = { police:'A caminho da Delegacia!', park:'Vamos ao Parque!
 
 const ATERRO = (()=>{ const b = blockRect(0,3); return { x: b.x+164, y: b.y+164 }; })();
 const ATERRO_PIN = { x: ATERRO.x, y: ATERRO.y, tag: 'Aterro', color: '#8f7554', phase: 3 };
+const OFICINA = (()=>{ const b = blockRect(2,1); return { x: b.x+164, y: b.y+164, zone: { x: b.x+164, y: b.y+96 } }; })();
+const OFICINA_PIN = { x: OFICINA.x, y: OFICINA.y, tag: 'Oficina', color: '#e8681a', phase: 5 };
 const CARGO_MAX = 8;
-let cargo = 0, dumped = 0, totalDumped = 0, fullCd = 0, dumpT = 0;
+let cargo = 0, dumped = 0, totalDumped = 0, fullCd = 0, dumpT = 0, repairT = 0;
 function updateCargoChip(){
   $('cargoN').textContent = cargo;
   chipCargo.classList.remove('pop'); void chipCargo.offsetWidth; chipCargo.classList.add('pop');
@@ -566,6 +569,7 @@ const sfx = {
     src.start(t); src.stop(t+.4);
   },
   collectAt(c){ tone(500+c*110,.08,'square',.1,0,500+c*110+700); },
+  wrench(){ tone(1300,.06,'square',.08,0,900); tone(2000,.05,'triangle',.06,.03,1500); },
   hiss(){
     if (!AC || !noiseBuf) return;
     const t = AC.currentTime;
@@ -1259,11 +1263,15 @@ function drawPin(p, t){
     ctx.fillStyle = '#ffce3a';
     ctx.beginPath(); ctx.arc(0,3,4,0,7); ctx.fill();
     ctx.strokeStyle = '#c8930a'; ctx.stroke();
-  } else {
+  } else if (p === ATERRO_PIN){
     ctx.fillStyle = '#3f6b35'; rr(ctx,-9,-8,18,19,4); ctx.fill();
     ctx.strokeStyle = '#27471f'; ctx.lineWidth = 2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-9,-1); ctx.lineTo(9,-1); ctx.stroke();
     ctx.beginPath(); ctx.arc(0,-8,5,Math.PI,0); ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#e8681a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-3,-4,6,.8,5.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1,1); ctx.lineTo(9,10); ctx.stroke();
   }
   ctx.restore();
   ctx.font = '800 12px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1580,7 +1588,7 @@ function drawAmbient(t, dt){
 function drawWorldContent(t, dt){
   drawGround();
   drawBlocks();
-  drawPlaza(t); drawPark(t); drawParking(); drawAterro(t);
+  drawPlaza(t); drawPark(t); drawParking(); drawAterro(t); drawOficina(t);
   drawRoads();
   drawSkidMarks();
   for (const sc of scorches){
@@ -2034,6 +2042,49 @@ function drawAterro(t){
   ctx.beginPath(); ctx.arc(ATERRO.x, ATERRO.y, 100, 0, 7); ctx.stroke();
   ctx.setLineDash([]);
 }
+function drawOficina(t){
+  const b = blockRect(2,1);
+  ctx.fillStyle = '#c9ced6'; rr(ctx, b.x+8, b.y+8, 312, 312, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(40,44,52,.22)';
+  ctx.beginPath(); ctx.ellipse(b.x+110, b.y+150, 26, 15, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(b.x+212, b.y+126, 18, 11, 0, 0, 7); ctx.fill();
+  const bx = b.x+34, by = b.y+176, bw = 260, bh = 118, off = 14;
+  ctx.fillStyle = 'rgba(23,50,94,.16)'; rr(ctx, bx+off+6, by+off+8, bw, bh, 8); ctx.fill();
+  ctx.fillStyle = '#5c6b7f'; rr(ctx, bx+off, by+off, bw, bh, 8); ctx.fill();
+  ctx.fillStyle = '#8d99ae'; rr(ctx, bx, by, bw, bh, 8); ctx.fill();
+  ctx.strokeStyle = '#17325e'; ctx.lineWidth = 3; rr(ctx, bx, by, bw, bh, 8); ctx.stroke();
+  ctx.fillStyle = '#ffce3a'; rr(ctx, bx+bw/2-70, by+10, 140, 26, 8); ctx.fill();
+  ctx.strokeStyle = '#c8930a'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#17325e';
+  ctx.font = '700 17px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('OFICINA', bx+bw/2, by+24);
+  for (const dx of [bx+38, bx+bw-98]){
+    ctx.fillStyle = '#3a3f4a'; rr(ctx, dx, by+46, 60, 66, 5); ctx.fill();
+    ctx.save();
+    rr(ctx, dx, by+46, 60, 66, 5); ctx.clip();
+    ctx.strokeStyle = '#ffce3a'; ctx.lineWidth = 8;
+    for (let k=-2;k<6;k++){
+      ctx.beginPath(); ctx.moveTo(dx-20+k*20, by+120); ctx.lineTo(dx+20+k*20, by+40); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#17325e'; ctx.lineWidth = 2.5; rr(ctx, dx, by+46, 60, 66, 5); ctx.stroke();
+  }
+  for (const [tx,ty] of [[bx+bw/2-14, by+bh+16],[bx+bw/2+12, by+bh+20]]){
+    ctx.fillStyle = '#1b2430'; ctx.beginPath(); ctx.arc(tx,ty,9,0,7); ctx.fill();
+    ctx.fillStyle = '#4d525c'; ctx.beginPath(); ctx.arc(tx,ty,4,0,7); ctx.fill();
+  }
+  const z = OFICINA.zone;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(62,207,110,.75)'; ctx.lineWidth = 4;
+  ctx.setLineDash([14,12]); ctx.lineDashOffset = -t*60;
+  ctx.beginPath(); ctx.arc(z.x, z.y, 66, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.translate(z.x, z.y); ctx.rotate(Math.sin(t*2)*.5);
+  ctx.strokeStyle = '#3ecf6e'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0,-14,10,.7,5.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4,-6); ctx.lineTo(16,12); ctx.stroke();
+  ctx.restore();
+}
 function drawTrash(t){
   for (const tr of trashItems){
     ctx.save(); ctx.translate(tr.x, tr.y);
@@ -2123,6 +2174,8 @@ function drawMinimap(){
   mctx.fillStyle = '#8ecf7a'; mctx.fillRect(pk.x*MS, pk.y*MS, pk.w*MS, pk.h*MS);
   const at = blockRect(0,3);
   mctx.fillStyle = '#a98d68'; mctx.fillRect(at.x*MS, at.y*MS, at.w*MS, at.h*MS);
+  const of = blockRect(2,1);
+  mctx.fillStyle = '#c9ced6'; mctx.fillRect(of.x*MS, of.y*MS, of.w*MS, of.h*MS);
   mctx.fillStyle = '#4d525c';
   for (const x of RX) mctx.fillRect((x-HALF)*MS, 0, 72*MS, 139);
   for (const y of RY) mctx.fillRect(0, (y-HALF)*MS, 168, 72*MS);
@@ -2135,6 +2188,9 @@ function drawMinimap(){
   mctx.fillStyle = '#8f7554';
   mctx.beginPath(); mctx.arc(ATERRO.x*MS, ATERRO.y*MS, 4.5, 0, 7); mctx.fill();
   mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.stroke();
+  mctx.fillStyle = '#e8681a';
+  mctx.beginPath(); mctx.arc(OFICINA.x*MS, OFICINA.y*MS, 4.5, 0, 7); mctx.fill();
+  mctx.stroke();
   if (gameMode === 'race'){
     mctx.fillStyle = 'rgba(255,206,58,.9)';
     for (const cp of CPS){ mctx.beginPath(); mctx.arc(cp.x*MS, cp.y*MS, 2, 0, 7); mctx.fill(); }
@@ -2171,6 +2227,14 @@ cv.addEventListener('click', e => {
     const py = (ATERRO_PIN.y - 52 - cam.y)*cam.zoom + ch/2;
     if (Math.hypot(sx-px, sy-py) < 42){
       toast('Traga o lixo com o caminhão e despeje dentro do círculo!');
+      return;
+    }
+  }
+  {
+    const px = (OFICINA_PIN.x - cam.x)*cam.zoom + cw/2;
+    const py = (OFICINA_PIN.y - 52 - cam.y)*cam.zoom + ch/2;
+    if (Math.hypot(sx-px, sy-py) < 42){
+      toast('Pare no círculo verde para consertar — 1 moeda = 5 de vida!');
       return;
     }
   }
@@ -2622,6 +2686,24 @@ function frame(now){
     } else if (cargo > 0 && Math.hypot(state.pos.x-ATERRO.x, state.pos.y-ATERRO.y) < 110){
       dumpT = .13; dumped = 0; dumpMult = Math.max(1, combo);
       toast('Despejando o lixo!' + (dumpMult > 1 ? ' COMBO x'+dumpMult+'!' : ''));
+    }
+  }
+  if (state.deadT <= 0 && state.hp < 100 &&
+      Math.hypot(state.pos.x-OFICINA.zone.x, state.pos.y-OFICINA.zone.y) < 70){
+    if (coins > 0){
+      repairT -= dt;
+      if (repairT <= 0){
+        repairT = .15;
+        state.hp = Math.min(100, state.hp + 5);
+        coins--;
+        chipCoins.querySelector('b').textContent = coins;
+        sfx.wrench();
+        burstFx(state.pos.x, state.pos.y-12, '#ffce3a', 2, 90);
+        if (state.hp >= 100){ toast('Carro consertado! Novinho em folha!'); sfx.win(); }
+      }
+    } else if (fullCd <= 0){
+      fullCd = 3;
+      toast('Sem moedas! O conserto parou…');
     }
   }
   decayFx(dt);

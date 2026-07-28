@@ -25,6 +25,7 @@ Ao abrir, um menu deixa escolher:
 - **WASD / setas** → direção livre · **scroll do Magic Mouse** → acelerar/virar · **pinça** → zoom
 - **H** buzina · **1–6** troca de veículo · **clique no minimapa** → ir até lá
 - **Barra de vida em todos os carros**: pancadas tiram vida, abaixo de 35% o carro **pega fogo** (fumaça + chamas + perde velocidade) e a 0% **explode** — explosões causam dano em cadeia nos carros próximos!
+- **Oficina**: pare no círculo verde da garagem e gaste moedas para consertar (1 moeda = 5 de vida), com faíscas e som de chave de boca — sem moedas, o conserto para
 
 ### Poderes especiais (ESPAÇO)
 
