@@ -1726,7 +1726,7 @@ function outlinedText(txt, x, y, fill, font, align){
   ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(23,50,94,.9)'; ctx.strokeText(txt, x, y);
   ctx.fillStyle = fill; ctx.fillText(txt, x, y);
 }
-function hudPanel(i, p, color, label){
+function hudPanel(i, p, color, label, t){
   const vx = i * cw/2;
   ctx.fillStyle = color;
   rr(ctx, vx+14, 14, 172, 36, 12); ctx.fill();
@@ -1753,8 +1753,8 @@ function hudPanel(i, p, color, label){
 }
 function drawRaceHud(t){
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  hudPanel(0, state, '#e63946', 'P1 · SETAS');
-  hudPanel(1, p2, '#3457d5', 'P2 · WASD');
+  hudPanel(0, state, '#e63946', 'P1 · SETAS', t);
+  hudPanel(1, p2, '#3457d5', 'P2 · WASD', t);
   if (race.count > 0){
     const n = Math.ceil(race.count);
     const sc = 1 + (race.count % 1)*.35;
