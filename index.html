@@ -211,6 +211,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-
   <div class="chip" id="chipCoins"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffce3a" stroke="#c8930a" stroke-width="2.5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#c8930a" stroke-width="2"/></svg><b id="coins">0</b></div>
   <div class="chip" id="chipStars"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="#ffce3a" stroke="#c8930a" stroke-width="1.6" stroke-linejoin="round"/></svg><b id="stars">0</b></div>
   <div class="chip" id="chipHearts"><svg viewBox="0 0 24 24"><path d="M12 21C7 17 3 13.8 3 9.5A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.5C21 13.8 17 17 12 21Z" fill="#ff5a7a" stroke="#c22748" stroke-width="1.8"/></svg><b id="hearts">0</b></div>
+  <div class="chip" id="chipCargo"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1.5 13h-9Z" fill="#3f6b35" stroke="#27471f" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#27471f" stroke-width="2"/></svg><b id="cargoN">0</b></div>
 </div>
 
 <aside id="panel">
@@ -244,8 +245,8 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-
   <div><kbd>pinça</kbd>zoom &nbsp;•&nbsp; <kbd>girar 2 dedos</kbd>drift (Safari)</div>
   <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>ou setas — dirigir</div>
   <div><kbd>espaço</kbd>poder especial de cada carro!</div>
-  <div>polícia atira ★ · bombeiro água · lixo TURBO-aspirador</div>
-  <div>esporte: DASH elétrico! · caminhão de lixo coleta o lixo da cidade</div>
+  <div>polícia atira ★ · bombeiro água · esporte DASH elétrico!</div>
+  <div>lixo: TURBO-aspirador · cata entulho das explosões → leve ao ATERRO</div>
   <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>trocar carro &nbsp;•&nbsp; <kbd>H</kbd>buzina</div>
   <div><kbd>minimapa</kbd>clique para ir até lá</div>
 </div>
@@ -292,7 +293,7 @@ const RX = [140, 540, 940, 1340, 1740, 2140];
 const RY = [140, 540, 940, 1340, 1740];
 const HALF = 36;
 const SPECIALS = { '0,0':'plaza', '0,1':'police', '3,0':'hospital', '4,1':'towers',
-                   '2,2':'park', '3,2':'parking', '4,3':'bank' };
+                   '2,2':'park', '3,2':'parking', '4,3':'bank', '0,3':'aterro' };
 const ROOF_COLORS = ['#f2a65a','#ef7674','#7fb069','#64a6bd','#e9c46a','#c98bb9','#8fbfe0','#f4845f','#9bc1a9','#e8a0b3'];
 
 const buildings = [], trees = [], parked = [], manholes = [], patches = [], speckles = [];
@@ -376,6 +377,15 @@ const POIS = {
     }, 450); } }
 };
 const MISSION_TOAST = { police:'A caminho da Delegacia!', park:'Vamos ao Parque!', hospital:'Rumo ao Hospital!' };
+
+const ATERRO = (()=>{ const b = blockRect(0,3); return { x: b.x+164, y: b.y+164 }; })();
+const ATERRO_PIN = { x: ATERRO.x, y: ATERRO.y, tag: 'Aterro', color: '#8f7554', phase: 3 };
+const CARGO_MAX = 8;
+let cargo = 0, dumped = 0, totalDumped = 0, fullCd = 0, dumpT = 0;
+function updateCargoChip(){
+  $('cargoN').textContent = cargo;
+  chipCargo.classList.remove('pop'); void chipCargo.offsetWidth; chipCargo.classList.add('pop');
+}
 
 /* ================= ÁUDIO ================= */
 let AC = null, eng = null, noiseBuf = null;
@@ -981,6 +991,15 @@ function drawPlayer(t){
     ctx.strokeStyle = '#5c6670'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.strokeStyle = '#2fb45c'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(0,12); ctx.lineTo(10,29); ctx.lineTo(-10,29); ctx.closePath(); ctx.stroke();
+    if (cargo > 0){
+      const spots = [[-10,0],[6,2],[-2,12],[10,14],[-12,16],[0,24],[12,26],[-8,32]];
+      const bagCols = ['#3f6b35','#c99a5b','#5c6670','#3f6b35'];
+      for (let k=0; k<cargo && k<8; k++){
+        ctx.fillStyle = bagCols[k%4];
+        ctx.beginPath(); ctx.arc(spots[k][0], spots[k][1], 5.5, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(23,50,94,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+    }
     ctx.fillStyle = '#ffe27a';
     ctx.beginPath(); ctx.arc(-12,-37,3,0,7); ctx.arc(12,-37,3,0,7); ctx.fill();
   } else {
@@ -1050,7 +1069,7 @@ function drawPin(p, t){
     ctx.beginPath(); ctx.arc(0,-3,9,0,7); ctx.fill();
     ctx.fillStyle = '#2fb45c';
     ctx.beginPath(); ctx.arc(-6,2,5,0,7); ctx.arc(6,2,5,0,7); ctx.fill();
-  } else {
+  } else if (p === POIS.vault){
     ctx.fillStyle = '#a0632f'; rr(ctx,-11,-2,22,13,3); ctx.fill();
     ctx.strokeStyle = '#4a2c12'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#7a4a21';
@@ -1058,6 +1077,11 @@ function drawPin(p, t){
     ctx.fillStyle = '#ffce3a';
     ctx.beginPath(); ctx.arc(0,3,4,0,7); ctx.fill();
     ctx.strokeStyle = '#c8930a'; ctx.stroke();
+  } else {
+    ctx.fillStyle = '#3f6b35'; rr(ctx,-9,-8,18,19,4); ctx.fill();
+    ctx.strokeStyle = '#27471f'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-9,-1); ctx.lineTo(9,-1); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,-8,5,Math.PI,0); ctx.stroke();
   }
   ctx.restore();
   ctx.font = '800 12px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1086,7 +1110,7 @@ function fireWater(){
   if ((wSnd = (wSnd+1)%4) === 0) sfx.water();
 }
 function updateActions(dt){
-  actionCd -= dt; npcHonkCd -= dt; dashCd -= dt; crashCd -= dt;
+  actionCd -= dt; npcHonkCd -= dt; dashCd -= dt; crashCd -= dt; fullCd -= dt;
   if (!keys.has('action') || !modal.classList.contains('hidden')) return;
   if (currentVeh === 'police' && actionCd <= 0){ actionCd = .16; fireBullet(); }
   else if (currentVeh === 'fire' && actionCd <= 0){ actionCd = .05; fireWater(); }
@@ -1220,10 +1244,21 @@ function resolvePlayerCollisions(){
     }
   }
 }
+function spawnDebris(x, y){
+  const kinds = ['tire','scrap','bag','scrap','tire'];
+  const n = 3 + ((Math.random()*3)|0);
+  for (let k=0;k<n;k++){
+    const a = Math.random()*Math.PI*2, d = 24+Math.random()*52;
+    trashItems.push({ x: x+Math.cos(a)*d, y: y+Math.sin(a)*d,
+      kind: kinds[(Math.random()*kinds.length)|0] });
+  }
+  if (trashItems.length > 40) trashItems.splice(0, trashItems.length-40);
+}
 function explodeCar(x, y, color){
   bigFlash.push({ x, y, life: 1 });
   if (scorches.length > 30) scorches.shift();
   scorches.push({ x, y, r: 26, life: 1 });
+  spawnDebris(x, y);
   const cols = ['#ff3d1f','#ff7a1f','#ffce3a','#5c6670'];
   for (let k=0;k<26;k++){
     const a = Math.random()*Math.PI*2, sp = 80+Math.random()*260;
@@ -1304,7 +1339,7 @@ function draw(t, dt){
   ctx.setTransform(dpr*cam.zoom, 0, 0, dpr*cam.zoom, dpr*(cw/2 - cam.x*cam.zoom + shx), dpr*(ch/2 - cam.y*cam.zoom + shy));
   drawGround();
   drawBlocks();
-  drawPlaza(t); drawPark(t); drawParking();
+  drawPlaza(t); drawPark(t); drawParking(); drawAterro(t);
   drawRoads();
   drawSkidMarks();
   for (const sc of scorches){
@@ -1333,6 +1368,7 @@ function draw(t, dt){
   }
   drawShots();
   for (const k of Object.keys(POIS)) drawPin(POIS[k], t);
+  drawPin(ATERRO_PIN, t);
   drawFloats();
   drawAmbient(t, dt);
   ctx.setTransform(1,0,0,1,0,0);
@@ -1531,7 +1567,7 @@ function endEvent(){
 
 /* ================= LIXO PELA CIDADE (caminhão de lixo coleta) ================= */
 function spawnTrash(){
-  if (trashItems.length >= 9) return;
+  if (trashItems.length >= 14) return;
   const kinds = ['bag','box','can'];
   const kind = kinds[(Math.random()*kinds.length)|0];
   if (Math.random() < .5){
@@ -1544,18 +1580,49 @@ function spawnTrash(){
 }
 function collectTrash(dt){
   if (currentVeh !== 'trash') return;
+  const full = cargo >= CARGO_MAX;
   for (let i = trashItems.length-1; i >= 0; i--){
     const tr = trashItems[i];
     const dx = state.pos.x - tr.x, dy = state.pos.y - tr.y, d = Math.hypot(dx,dy);
-    if (boosting && d < 150 && d > 4){ tr.x += dx/d*280*dt; tr.y += dy/d*280*dt; }
+    if (!full && boosting && d < 150 && d > 4){ tr.x += dx/d*280*dt; tr.y += dy/d*280*dt; }
     if (d < 30){
+      if (full){
+        if (fullCd <= 0){ fullCd = 3; toast('Lixeira cheia! Despeje no Aterro!'); }
+        continue;
+      }
       trashItems.splice(i,1);
-      addReward('coins', 3, chipCoins);
-      floatTxt(tr.x, tr.y-16, '+3 moedas', '#c8930a');
+      if (cargo === 0) toast('Agora leve ao Aterro!');
+      cargo++; updateCargoChip();
+      floatTxt(tr.x, tr.y-16, '+1 lixo', '#3f6b35');
       burstFx(tr.x, tr.y, '#3ecf6e', 6, 120);
       sfx.collect();
     }
   }
+}
+function drawAterro(t){
+  const b = blockRect(0,3);
+  ctx.fillStyle = '#a98d68'; rr(ctx, b.x+8, b.y+8, 312, 312, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(143,117,84,.55)';
+  ctx.beginPath(); ctx.ellipse(b.x+90, b.y+238, 60, 32, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(b.x+244, b.y+150, 46, 26, 0, 0, 7); ctx.fill();
+  const grow = 1 + Math.min(.6, totalDumped*.015);
+  const mounds = [[b.x+70, b.y+96, 46], [b.x+206, b.y+74, 56], [b.x+256, b.y+216, 42]];
+  for (const [mx,my,mr] of mounds){
+    const r = mr*grow;
+    ctx.fillStyle = '#6b7d4a';
+    ctx.beginPath(); ctx.arc(mx, my, r, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#57693c';
+    ctx.fillRect(mx-r, my-3, r*2, 6);
+    const bagCols = ['#3f6b35','#c99a5b','#9aa3ad','#3f6b35'];
+    for (let k=0;k<4;k++){
+      ctx.fillStyle = bagCols[k];
+      ctx.beginPath(); ctx.arc(mx-r*.5+k*r*.34, my-r*.35-(k%2)*r*.18, 5, 0, 7); ctx.fill();
+    }
+  }
+  ctx.setLineDash([14,12]);
+  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(ATERRO.x, ATERRO.y, 100, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
 }
 function drawTrash(){
   for (const tr of trashItems){
@@ -1573,10 +1640,21 @@ function drawTrash(){
       ctx.fillStyle = '#c99a5b'; rr(ctx,-7,-6,14,12,2); ctx.fill();
       ctx.strokeStyle = '#8a6d42'; ctx.lineWidth = 2; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0,-6); ctx.lineTo(0,6); ctx.stroke();
-    } else {
+    } else if (tr.kind === 'can'){
       ctx.fillStyle = '#9aa3ad'; rr(ctx,-5,-7,10,14,4); ctx.fill();
       ctx.strokeStyle = '#5c6670'; ctx.lineWidth = 2; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-5,-2); ctx.lineTo(5,-2); ctx.stroke();
+    } else if (tr.kind === 'tire'){
+      ctx.fillStyle = '#1b2430';
+      ctx.beginPath(); ctx.arc(0,0,8,0,7); ctx.fill();
+      ctx.fillStyle = '#4d525c';
+      ctx.beginPath(); ctx.arc(0,0,3.5,0,7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0,0,6,-2.4,-1.1); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#9aa3ad';
+      ctx.beginPath(); ctx.moveTo(-7,2); ctx.lineTo(-3,-6); ctx.lineTo(4,-4); ctx.lineTo(7,3); ctx.lineTo(1,7); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#5c6670'; ctx.lineWidth = 2; ctx.stroke();
     }
     ctx.restore();
   }
@@ -1619,6 +1697,8 @@ function drawMinimap(){
   }
   const pk = blockRect(2,2);
   mctx.fillStyle = '#8ecf7a'; mctx.fillRect(pk.x*MS, pk.y*MS, pk.w*MS, pk.h*MS);
+  const at = blockRect(0,3);
+  mctx.fillStyle = '#a98d68'; mctx.fillRect(at.x*MS, at.y*MS, at.w*MS, at.h*MS);
   mctx.fillStyle = '#4d525c';
   for (const x of RX) mctx.fillRect((x-HALF)*MS, 0, 72*MS, 139);
   for (const y of RY) mctx.fillRect(0, (y-HALF)*MS, 168, 72*MS);
@@ -1628,6 +1708,9 @@ function drawMinimap(){
     mctx.beginPath(); mctx.arc(p.x*MS, p.y*MS, 4.5, 0, 7); mctx.fill();
     mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.stroke();
   }
+  mctx.fillStyle = '#8f7554';
+  mctx.beginPath(); mctx.arc(ATERRO.x*MS, ATERRO.y*MS, 4.5, 0, 7); mctx.fill();
+  mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.stroke();
   mctx.fillStyle = '#fff';
   mctx.beginPath(); mctx.arc(state.pos.x*MS, state.pos.y*MS, 3.5, 0, 7); mctx.fill();
   mctx.strokeStyle = '#17325e'; mctx.lineWidth = 2; mctx.stroke();
@@ -1645,6 +1728,14 @@ cv.addEventListener('click', e => {
     const px = (p.x - cam.x)*cam.zoom + cw/2;
     const py = (p.y - 52 - cam.y)*cam.zoom + ch/2;
     if (Math.hypot(sx-px, sy-py) < 42){ ensureAudio(); openPoi(k); return; }
+  }
+  {
+    const px = (ATERRO_PIN.x - cam.x)*cam.zoom + cw/2;
+    const py = (ATERRO_PIN.y - 52 - cam.y)*cam.zoom + ch/2;
+    if (Math.hypot(sx-px, sy-py) < 42){
+      toast('Traga o lixo com o caminhão e despeje dentro do círculo!');
+      return;
+    }
   }
   const w = toWorld(sx, sy);
   driveTo(w.x, w.y);
@@ -1693,7 +1784,7 @@ window.addEventListener('blur', () => keys.clear());
 
 /* ================= UI ================= */
 const modal = $('modal'), modalCard = $('modalCard'), toastEl = $('toast');
-const chipCoins = $('chipCoins'), chipStars = $('chipStars'), chipHearts = $('chipHearts');
+const chipCoins = $('chipCoins'), chipStars = $('chipStars'), chipHearts = $('chipHearts'), chipCargo = $('chipCargo');
 let coins = 0, stars = 0, hearts = 0;
 let toastT;
 function toast(msg){
@@ -1798,6 +1889,30 @@ function frame(now){
   trashTimer -= dt;
   if (trashTimer <= 0){ trashTimer = 4 + Math.random()*4; spawnTrash(); }
   collectTrash(dt);
+  if (currentVeh === 'trash'){
+    if (dumpT > 0){
+      dumpT -= dt;
+      if (dumpT <= 0 && cargo > 0){
+        dumpT = .13;
+        cargo--; dumped++; totalDumped++;
+        updateCargoChip();
+        const a = Math.random()*Math.PI*2, d = Math.random()*60;
+        const tx = ATERRO.x + Math.cos(a)*d, ty = ATERRO.y + Math.sin(a)*d;
+        sparks.push({ x: state.pos.x, y: state.pos.y, vx: (tx-state.pos.x)*4, vy: (ty-state.pos.y)*4,
+          life: .35, color: ['#3f6b35','#c99a5b','#9aa3ad'][dumped%3], r: 4.5 });
+        sfx.collect();
+        if (cargo === 0){
+          addReward('coins', dumped*5, chipCoins);
+          floatTxt(ATERRO.x, ATERRO.y-50, '+' + (dumped*5) + ' moedas', '#c8930a');
+          sfx.win();
+          dumped = 0;
+        }
+      }
+    } else if (cargo > 0 && Math.hypot(state.pos.x-ATERRO.x, state.pos.y-ATERRO.y) < 110){
+      dumpT = .13; dumped = 0;
+      toast('Despejando o lixo!');
+    }
+  }
   for (let i=smoke.length-1;i>=0;i--){
     const s = smoke[i]; s.x += s.vx*dt; s.y += s.vy*dt; s.r += 11*dt; s.life -= dt*.55;
     if (s.life <= 0) smoke.splice(i,1);

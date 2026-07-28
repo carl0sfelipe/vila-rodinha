@@ -21,7 +21,7 @@ Jogo infantil de exploração urbana em **um único arquivo HTML** (CSS embutido
 |---|---|
 | Carro de Polícia | Atira estrelas que param bandidos |
 | Caminhão de Bombeiro | Jato d'água que apaga incêndios |
-| Caminhão de Lixo | TURBO absurdo + aspirador que coleta o lixo da cidade (+3 moedas por item) |
+| Caminhão de Lixo | TURBO absurdo + aspirador: cata o entulho das explosões (e o lixo da rua), enche a caçamba e despeja no **Aterro** (+5 moedas por pedaço) |
 | Carro Esportivo | DASH elétrico com rastro de raios |
 
 ### Eventos aleatórios
@@ -34,5 +34,6 @@ Jogo infantil de exploração urbana em **um único arquivo HTML** (CSS embutido
 - Cidade procedural: 20 quarteirões, prédios com extrusão pseudo-3D, praça com fonte, parque, estacionamento, torres com heliponto
 - Vida ambiente: 8 carros de NPC, pássaros, sombras de nuvens, fumaça de escapamento, marcas de pneu
 - Colisões com prédios e outros carros (faíscas, tranco e quique) e explosões quando um tiro acerta um carro — fogo, fumaça, onda de choque e marca de queimado no asfalto; NPCs renascem depois. Dá até para atropelar o bandido!
+- Ciclo do lixo: carros explodidos deixam pneu e sucata na rua → caminhão de lixo cata (a caçamba enche visualmente, máx. 8) → leva ao Aterro no canto da cidade → os montes de lixo do aterro crescem a cada descarga
 - Web Audio API: motor, buzina, tiros, água, turbo, sirenes — tudo sintetizado, zero assets
 - GPS por BFS na malha viária, com redução de velocidade em curvas
