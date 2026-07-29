@@ -26,3 +26,19 @@ window.VR.state = (function () {
 
   return { state, keys, raw, magic, mode, gameMode, over, race, p2, cam1, cam2, skidT, lastKmh, puffT, puffs, skidMarks, shots, sparks, rings, flames, actionCd, wSnd, npcHonkCd, camShake, boosting, wasBoost, hissCnt, alertMax, combo, comboT, driftScore, vortexT, dumpMult, robber, fire, activeEvent, nextEventIn, trashItems, floats, smoke, scorches, bigFlash, trashTimer, crashCd, cargo, dumped, totalDumped, fullCd, dumpT, repairT };
 })();
+
+VR.state.coins = 0;
+VR.state.stars = 0;
+VR.state.hearts = 3;
+
+VR.state.coins = 0;
+VR.state.stars = 0;
+VR.state.hearts = 3;
+VR.state.buildings = [];
+VR.state.trees = [];
+VR.state.parked = [];
+VR.state.manholes = [];
+VR.state.patches = [];
+VR.state.speckles = [];
+VR.state.npcs = [];
+VR.state.currentVeh = 'police';
