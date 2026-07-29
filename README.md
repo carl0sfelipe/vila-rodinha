@@ -8,6 +8,22 @@ Jogo infantil de exploração urbana em **um único arquivo HTML** (CSS embutido
 |---|---|
 | `index.html` | **Cidade 100% offline** desenhada em canvas — procedural, sem nenhuma API. É só abrir no navegador. |
 | `google-maps.html` | Versão sobreposta ao **Google Maps** (Advanced Markers). Troque `YOUR_API_KEY` pela sua chave antes de rodar. |
+| `index-monolito.html` | Versão monolítica original (arquivo único), mantida como referência. |
+
+## Arquitetura (branch `refactor/arquitetura-modular`)
+
+O jogo foi refactorizado em **34 módulos** sob o namespace `window.VR` — scripts clássicos (sem build, sem ES modules), ainda roda com duplo clique em `file://`. Para adicionar algo novo, crie/edite o módulo correspondente e anexe o `<script>` no `index.html`:
+
+```
+src/
+├── core/       utils, state (estado global), config (tuning/mundo), loop (frame)
+├── systems/    audio, sfx, physics, combat, economy, missions, events(fire), race, race-draw, input
+├── world/      canvas, city-gen (procedural), city-draw, city-special, city-landmarks(2), zones, ambient, draw-fx, render
+├── entities/   particles, npcs, npcs-draw, vehicles, vehicles-draw, robber, trash
+└── ui/         ui (HUD/toast/minimap), alerts, pins
+```
+
+Convenções: cada arquivo é uma IIFE que anexa `VR.<módulo>` e exporta explicitamente no `return`; referências cruzadas usam `VR.<módulo>.<nome>` (resolvidas em runtime, ordem de carga no `index.html`).
 
 ## Modos de jogo
 
