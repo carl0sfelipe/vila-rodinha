@@ -49,7 +49,7 @@ function drawMinimap(){
     VR.ui.mctx.strokeStyle = '#17325e'; VR.ui.mctx.lineWidth = 2; VR.ui.mctx.stroke();
   }
 }
-VR.ui.mm.addEventListener('click', e => {
+mm.addEventListener('click', e => {
   if (VR.state.gameMode !== 'free') return;
   const r = VR.ui.mm.getBoundingClientRect();
   VR.physics.driveTo((e.clientX-r.left)/VR.ui.MS, (e.clientY-r.top)/VR.ui.MS);

@@ -9,7 +9,7 @@ VR.landmarks = (function() {
     VR.canvas.ctx.strokeStyle = 'rgba(255,255,255,.85)'; VR.canvas.ctx.lineWidth = 6;
     VR.utils.rr(VR.canvas.ctx,x+14,y+14,w-28,h-28,6); VR.canvas.ctx.stroke();
     VR.canvas.ctx.fillStyle = '#fff';
-    starPath(VR.canvas.ctx, x+w/2, y+h/2, 52, 22); VR.canvas.ctx.fill();
+    VR.utils.starPath(VR.canvas.ctx, x+w/2, y+h/2, 52, 22); VR.canvas.ctx.fill();
     VR.canvas.ctx.strokeStyle = '#c8930a'; VR.canvas.ctx.lineWidth = 4; VR.canvas.ctx.stroke();
     const ph = Math.floor(t*2.4)%2;
     VR.canvas.ctx.save();
