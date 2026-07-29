@@ -40,5 +40,5 @@ VR.audio = (function(){
     o.connect(g); g.connect(AC.destination);
     o.start(t); o.stop(t+dur+.05);
   }
-  return { ensureAudio, engine, tone };
+  return { ensureAudio, engine, tone, get ctx(){ return AC; }, get noiseBuf(){ return noiseBuf; } };
 })();
