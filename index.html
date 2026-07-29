@@ -270,7 +270,6 @@ body.mode-race #comboHud, body.mode-race #driftHud{display:none}
   <div class="chip" id="chipStars"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8Z" fill="#ffce3a" stroke="#c8930a" stroke-width="1.6" stroke-linejoin="round"/></svg><b id="stars">0</b></div>
   <div class="chip" id="chipHearts"><svg viewBox="0 0 24 24"><path d="M12 21C7 17 3 13.8 3 9.5A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.5C21 13.8 17 17 12 21Z" fill="#ff5a7a" stroke="#c22748" stroke-width="1.8"/></svg><b id="hearts">0</b></div>
   <div class="chip" id="chipCargo"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1.5 13h-9Z" fill="#3f6b35" stroke="#27471f" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#27471f" stroke-width="2"/></svg><b id="cargoN">0</b></div>
-  <div class="chip" id="chipLives"><svg viewBox="0 0 24 24"><path d="M12 21C7 17 3 13.8 3 9.5A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.5C21 13.8 17 17 12 21Z" fill="#ff5a7a" stroke="#c22748" stroke-width="1.8"/></svg><b id="livesN">3</b></div>
 </div>
 
 <aside id="panel">
@@ -453,19 +452,24 @@ function hitSolid(x,y){
 const POIS = {
   police:   { x: 486, y: 740, access: {x:540,y:740}, tag:'Delegacia', color:'#2f7bff', phase:0,
     title:'Delegacia Estrela!', msg:'Uhu! Você patrulhou a cidade e deixou todo mundo seguro.',
-    reward:'+5 Estrelas', btn:'Continuar', cls:'m-star',
+    reward:'+15 Moedas +1★', btn:'Continuar', cls:'m-star',
     icon:'<svg viewBox="0 0 100 100"><path d="M50 6l11 26 28 2.5-21 18.5 6.5 27L50 66.5 25.5 80l6.5-27L11 34.5 39 32Z" fill="#ffce3a" stroke="#c8930a" stroke-width="5" stroke-linejoin="round"/></svg>',
-    onOpen(){ addReward('stars',5,chipStars); sfx.siren(); setTimeout(sfx.star,350); } },
+    onOpen(){ addReward('coins',15,chipCoins); missionStar(); sfx.siren(); setTimeout(sfx.star,350); } },
   hospital: { x: 1540, y: 486, access: {x:1540,y:540}, tag:'Hospital', color:'#ff5a7a', phase:2,
     title:'Hospital Coração!', msg:'Você ajudou a cuidar dos dodóis. Todo mundo sarou!',
-    reward:'+3 Corações', btn:'Continuar', cls:'m-heart',
+    reward:'+1 Coração +1★', btn:'Continuar', cls:'m-heart',
     icon:'<svg viewBox="0 0 100 100"><path d="M50 88C28 72 10 58 10 38a21 21 0 0 1 40-9 21 21 0 0 1 40 9c0 20-18 34-40 50Z" fill="#ff5a7a" stroke="#c22748" stroke-width="5"/></svg>',
-    onOpen(){ addReward('hearts',3,chipHearts); sfx.heal(); } },
+    onOpen(){
+      missionStar();
+      if (hearts < 5){ addReward('hearts',1,chipHearts); toast('+1 coração! Obrigado, doutor!'); }
+      else { addReward('coins',10,chipCoins); toast('Coração cheio! +10 moedas pela consulta!'); }
+      sfx.heal();
+    } },
   park:     { x: 1140, y: 1250, access: {x:1140,y:1340}, tag:'Parque', color:'#3ecf6e', phase:4,
     title:'Parque Central!', msg:'Escorrega, balança e piquenique! Você se divertiu demais!',
-    reward:'+2 Estrelas', btn:'Brincar de novo!', cls:'m-tree',
+    reward:'+5 Moedas +1★', btn:'Brincar de novo!', cls:'m-tree',
     icon:'<svg viewBox="0 0 100 100"><rect x="44" y="60" width="12" height="28" rx="4" fill="#7a4a21"/><circle cx="50" cy="36" r="26" fill="#3ecf6e"/><circle cx="29" cy="49" r="16" fill="#2fb45c"/><circle cx="71" cy="49" r="16" fill="#2fb45c"/><circle cx="42" cy="32" r="4.5" fill="#ff5a7a"/><circle cx="59" cy="43" r="4.5" fill="#ffce3a"/><circle cx="50" cy="22" r="4.5" fill="#ff9838"/></svg>',
-    onOpen(){ addReward('stars',2,chipStars); sfx.star(); burst(innerWidth/2, innerHeight/2,'confetti',30); } },
+    onOpen(){ addReward('coins',5,chipCoins); missionStar(); sfx.star(); burst(innerWidth/2, innerHeight/2,'confetti',30); } },
   vault:    { x: 1800, y: 1540, access: {x:1740,y:1540}, tag:'Cofre Secreto', color:'#ff9838', phase:1,
     title:'Cofre Secreto!', msg:'Você achou o tesouro escondido do banco de Vila Rodinha!',
     reward:'+20 Moedas', btn:'Pegar tudo!', cls:'m-chest',
@@ -662,7 +666,7 @@ const keys = new Set();
 const raw = new Set();
 const magic = { thr: 0, steer: 0 };
 let gameMode = 'menu';
-let lives = 3, over = false;
+let over = false;
 const LAPS = 2;
 const CPS = [ {x:140,y:940},{x:140,y:140},{x:940,y:140},{x:2140,y:140},{x:2140,y:940},{x:2140,y:1740},{x:940,y:1740},{x:140,y:1740} ];
 const race = { count: 0, goT: 0, winner: null, lastBeep: 99 };
@@ -1504,12 +1508,11 @@ function applyPlayerDamage(dmg){
     state.deadT = 1.6;
     explodeCar(state.pos.x, state.pos.y, VEH_COLOR[currentVeh] || '#2f7bff');
     state.vel = 0;
-    lives--;
-    coins = Math.max(0, coins - 10);
+    addReward('hearts', -1, chipHearts);
+    coins = Math.max(0, coins - 15);
     chipCoins.querySelector('b').textContent = coins;
-    updateLives();
-    if (lives <= 0) gameOver();
-    else toast('BOOM! Você perdeu 1 vida e 10 moedas!');
+    if (hearts <= 0) gameOver();
+    else toast('BOOM! -1 coração e -15 moedas!');
   }
 }
 function raceDamage(p, dmg){
@@ -1864,8 +1867,8 @@ function captureRobber(){
       color:'#3ecf6e', r: 3+Math.random()*3 });
   }
   robber = null;
-  addReward('coins', 15, chipCoins); addReward('stars', 3, chipStars);
-  floatTxt(rx, ry-56, '+15 moedas', '#c8930a');
+  addReward('coins', 25, chipCoins); missionStar();
+  floatTxt(rx, ry-56, '+25 moedas', '#c8930a');
   sfx.win();
   toast('Cofre recuperado! O bandido voou pelos ares!');
   endEvent();
@@ -1943,10 +1946,10 @@ function extinguish(){
   burstFx(fire.x, fire.y, '#ffffff', 18, 170);
   for (let k=0;k<12;k++) smoke.push({ x:fire.x+(Math.random()*60-30), y:fire.y-10,
     vx:Math.random()*20-10, vy:-(40+Math.random()*30), r:10+Math.random()*10, life:1 });
-  addReward('hearts', 3, chipHearts); addReward('coins', 10, chipCoins);
+  addReward('hearts', 1, chipHearts); addReward('coins', 20, chipCoins); missionStar();
   floatTxt(fire.x, fire.y-46, 'Cidade salva!', '#1d7a41');
   sfx.win();
-  toast('Incêndio apagado! +3 corações');
+  toast('Incêndio apagado! +1 coração e +20 moedas');
   fire = null;
   endEvent();
 }
@@ -2309,27 +2312,33 @@ window.addEventListener('blur', () => keys.clear());
 
 /* ================= UI ================= */
 const modal = $('modal'), modalCard = $('modalCard'), toastEl = $('toast');
-const chipCoins = $('chipCoins'), chipStars = $('chipStars'), chipHearts = $('chipHearts'), chipCargo = $('chipCargo'), chipLives = $('chipLives');
-function updateLives(){
-  $('livesN').textContent = lives;
-  chipLives.classList.remove('pop'); void chipLives.offsetWidth; chipLives.classList.add('pop');
-}
+const chipCoins = $('chipCoins'), chipStars = $('chipStars'), chipHearts = $('chipHearts'), chipCargo = $('chipCargo');
 function gameOver(){
   over = true;
   $('goStats').textContent = 'moedas: ' + coins + '  ·  estrelas: ' + stars + '  ·  corações: ' + hearts;
   $('gameOver').classList.remove('hidden');
   sfx.lose();
 }
-let coins = 0, stars = 0, hearts = 0;
+let coins = 0, stars = 0, hearts = 3;
 let toastT;
 function toast(msg){
   toastEl.textContent = msg; toastEl.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600);
 }
 function addReward(key, n, chip){
-  if (key === 'coins') coins += n; if (key === 'stars') stars += n; if (key === 'hearts') hearts += n;
+  if (key === 'coins') coins = Math.max(0, coins + n);
+  if (key === 'stars') stars += n;
+  if (key === 'hearts') hearts = clamp(hearts + n, 0, 5);
   chip.querySelector('b').textContent = { coins, stars, hearts }[key];
   chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
+}
+function missionStar(){
+  addReward('stars', 1, chipStars);
+  if (stars % 5 === 0 && hearts < 5){
+    addReward('hearts', 1, chipHearts);
+    toast('5 estrelas! Você ganhou +1 coração!');
+    sfx.star();
+  }
 }
 function burst(x, y, type = 'coin', n = 26){
   const colors = ['#ff5a5f','#3ecf6e','#2f7bff','#ffce3a','#ff5a7a','#ff9838'];
@@ -2389,7 +2398,8 @@ $('btnRace').addEventListener('click', () => { ensureAudio(); sfx.star(); startR
 $('btnAgain').addEventListener('click', () => { sfx.pop(); startRace(); });
 $('btnMenu').addEventListener('click', () => { sfx.pop(); toMenu(); });
 $('btnRetry').addEventListener('click', () => {
-  lives = 3; over = false; updateLives();
+  hearts = 3; over = false;
+  chipHearts.querySelector('b').textContent = hearts;
   state.hp = 100; state.deadT = 0; state.invT = 2; state.vel = 0;
   const rp = nearestRoadPoint(state.pos.x, state.pos.y);
   state.pos = { x: rp.x, y: rp.y };
@@ -2586,7 +2596,8 @@ function startFree(){
   gameMode = 'free';
   document.body.className = 'mode-free';
   $('menu').classList.add('hidden');
-  lives = 3; over = false; updateLives();
+  hearts = 3; over = false;
+  chipHearts.querySelector('b').textContent = hearts;
   state.hp = 100; state.deadT = 0; state.invT = 0;
 }
 function showWinner(){
@@ -2635,7 +2646,7 @@ function frame(now){
   resolvePlayerCollisions();
   if (state.deadT > 0){
     state.deadT -= dt;
-    if (state.deadT <= 0 && lives > 0 && !over){
+    if (state.deadT <= 0 && hearts > 0 && !over){
       const rp = nearestRoadPoint(state.pos.x, state.pos.y);
       state.pos = { x: rp.x, y: rp.y };
       state.hp = 100; state.invT = 2; state.vel = 0;
@@ -2660,11 +2671,10 @@ function frame(now){
         toast('Ah não! O bandido escapou…'); sfx.lose();
         endEvent();
       } else if (activeEvent.type === 'fire' && fire){
-        hearts = Math.max(0, hearts-1);
-        chipHearts.querySelector('b').textContent = hearts;
-        chipHearts.classList.remove('pop'); void chipHearts.offsetWidth; chipHearts.classList.add('pop');
-        toast('Que tristeza! O fogo queimou tudo…'); sfx.lose();
+        addReward('hearts', -1, chipHearts);
+        toast('Que tristeza! O fogo queimou tudo… -1 coração'); sfx.lose();
         fire = null; endEvent();
+        if (hearts <= 0) gameOver();
       }
     }
   }

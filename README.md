@@ -25,7 +25,8 @@ Ao abrir, um menu deixa escolher:
 - **WASD / setas** → direção livre · **scroll do Magic Mouse** → acelerar/virar · **pinça** → zoom
 - **H** buzina · **1–6** troca de veículo · **clique no minimapa** → ir até lá
 - **Barra de vida em todos os carros**: pancadas tiram vida, abaixo de 35% o carro **pega fogo** (fumaça + chamas + perde velocidade) e a 0% **explode** — explosões causam dano em cadeia nos carros próximos!
-- **3 vidas**: cada explosão custa 1 vida e 10 moedas; quando as vidas acabam → tela de **FIM DE JOGO** com placar e botão de recomeçar
+- **Corações = vidas** (começa com 3, máximo 5): explosão custa 1 coração e 15 moedas; incêndio que queima tudo custa 1 coração; corações a 0 → tela de **FIM DE JOGO** com placar e botão de recomeçar
+- **Economia fechada**: missões pagam moedas + 1 estrela (delegacia +15, parque +5, incêndio +20, bandido +25) · a cada **5 estrelas** ganha 1 coração · o **hospital** cura +1 coração (ou +10 moedas se já estiver cheio) · **oficina** conserta gastando moedas
 - **Oficina**: pare no círculo verde da garagem e gaste moedas para consertar (1 moeda = 5 de vida), com faíscas e som de chave de boca — sem moedas, o conserto para
 
 ### Poderes especiais (ESPAÇO)
