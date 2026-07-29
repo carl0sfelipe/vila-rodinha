@@ -15,5 +15,21 @@ VR.npcs = (function(){
       hp: 100
     });
   });
-  return {};
+  function npcPoint(n, d){
+    const segs = [];
+    for (let k=0;k<4;k++){
+      const [x1,y1] = n.pts[k], [x2,y2] = n.pts[(k+1)%4];
+      segs.push({ x1,y1,x2,y2, len: Math.hypot(x2-x1,y2-y1) });
+    }
+    let rem = ((d % n.per) + n.per) % n.per;
+    for (const s of segs){
+      if (rem <= s.len){
+        const f = rem/s.len;
+        return { x: s.x1+(s.x2-s.x1)*f, y: s.y1+(s.y2-s.y1)*f, ang: Math.atan2(s.x2-s.x1, -(s.y2-s.y1))*180/Math.PI };
+      }
+      rem -= s.len;
+    }
+    return { x: segs[0].x1, y: segs[0].y1, ang: 90 };
+  }
+  return { npcPoint };
 })();
